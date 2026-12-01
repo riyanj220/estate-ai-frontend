@@ -51,7 +51,7 @@ test("a Suspended account writes to support; both sides reply live and the admin
   const messages = selected.getByTestId("support-messages").getByRole("listitem");
   await expect(messages).toHaveCount(1);
   await expect(messages.first()).toContainText(message);
-  await expect(selected.getByTestId("support-live")).toHaveText("New messages appear as they arrive.");
+  await expect(selected.getByTestId("support-live")).toHaveCount(0); // live: nothing to check by hand
   await expect(page.getByTestId("support-row")).not.toContainText("unread");
   await selected.getByLabel("Reply").fill("It was an automatic check. It is lifted now.");
   await selected.getByRole("button", { name: "Send" }).click();

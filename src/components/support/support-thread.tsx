@@ -10,8 +10,8 @@ const sentAt = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle
 const ERASED = "This message was erased with the account.";
 
 /**
- * One support request as a chat, the same for the account and for an administrator: replies arrive live, and the button that checks
- * for them stays for when the live connection is down. A closed request takes no more replies.
+ * One support request as a chat, the same for the account and for an administrator: replies arrive live, and a button to check for
+ * them appears while the live connection is down. A closed request takes no more replies.
  */
 export function SupportThread({
   side,
@@ -138,12 +138,17 @@ export function SupportThread({
         </ol>
       </div>
       <div className="border-t border-line px-5 py-3">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 text-[0.8125rem] text-muted">
-          <p data-testid="support-live">{live === "live" ? "New messages appear as they arrive." : live === "off" ? "Live updates are paused. Check for new messages." : "Connecting…"}</p>
-          <button type="button" className="text-link min-h-11 cursor-pointer font-semibold" onClick={() => void read()}>
-            Check for new messages
-          </button>
-        </div>
+        {live === "off" && (
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[0.8125rem] text-muted">
+            <p className="flex items-center gap-2" data-testid="support-live">
+              <span aria-hidden="true" className="size-2 rounded-full bg-border" />
+              Live updates are paused. Check for new messages below.
+            </p>
+            <button type="button" className="text-link min-h-9 cursor-pointer font-semibold" onClick={() => void read()}>
+              Check for new messages
+            </button>
+          </div>
+        )}
         <p role="status" className={notice ? "mb-2 text-[0.8125rem] text-muted" : "sr-only"} data-testid="support-thread-status">
           {notice}
         </p>

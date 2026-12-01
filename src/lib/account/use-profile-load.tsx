@@ -169,7 +169,7 @@ export function ProfileLoadState({
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="primary-button" aria-disabled={load.retrying ? true : undefined} onClick={onRetry}>
-          {load.retrying ? "Retrying…" : "Retry"}
+          Retry
         </button>
         <p role="status" className={load.retrying ? "text-[0.875rem] font-medium text-muted" : "sr-only"}>
           {load.retrying ? "Retrying…" : ""}

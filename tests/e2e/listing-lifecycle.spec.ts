@@ -768,7 +768,8 @@ test("locks: while the status changes Save, the images and the other actions wai
   await expect(dialog(page, "Archive this listing?")).toBeVisible();
   // A second confirmation sends nothing.
   await confirm(page).click({ force: true });
-  expect((await statusStats(request)).attempts).toHaveLength(1);
+  // The first request may still be on its way: wait for it, and no second one follows (checked again below).
+  await expect.poll(async () => (await statusStats(request)).attempts.length).toBe(1);
   await request.get(`${STUB}/__listing-status-release`);
   await expect(statusLine(page)).toHaveText("Archived");
   await expect(dialog(page, "Archive this listing?")).toBeHidden();
@@ -784,6 +785,8 @@ test("locks: the form and the images are paused while the status changes, and an
   await expect(page.getByRole("button", { name: "Save changes" })).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator("#images-add")).toHaveAttribute("aria-disabled", "true");
   await expect(page.getByLabel("Title", { exact: true })).toHaveAttribute("readonly", "");
+  // Release only once the server holds the request, or there is nothing to release yet.
+  await expect.poll(async () => (await statusStats(request)).attempts.length).toBe(1);
   await request.get(`${STUB}/__listing-status-release`);
   await expect(statusLine(page)).toHaveText("Sold");
   // The other way round: an image upload that is running keeps the status change from starting.

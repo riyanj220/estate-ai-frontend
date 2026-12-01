@@ -128,8 +128,9 @@ test("messages are reported, and an administrator reads them only with a reason"
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByTestId("messages").getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Report conversation" })).toHaveCount(0);
-  await request.get(`${STUB_URL}/__messaging-reply?body=Pay%20me%20first`);
-  await page.getByRole("button", { name: "Check for new messages" }).click();
+  // It arrives live; the button that checks by hand is offered only while the live connection is down.
+  await request.get(`${STUB_URL}/__messaging-reply?body=Pay%20me%20first&announce=1`);
+  await expect(page.getByTestId("messages").getByRole("listitem")).toHaveCount(2);
   await page.getByRole("button", { name: "Report conversation" }).click();
   const form = page.getByRole("form", { name: "Report conversation" });
   await form.getByRole("button", { name: "Send report" }).click();
