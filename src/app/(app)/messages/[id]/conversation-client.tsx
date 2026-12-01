@@ -72,7 +72,7 @@ export function ConversationClient({ id }: { id: string }) {
   const live = useLiveEvents(
     Boolean(thread),
     (event) => {
-      if (event.type === "ready" || event.conversation_id === id) catchUp();
+      if (event.type === "ready" || (event.type === "message.created" && event.conversation_id === id)) catchUp();
     },
     catchUp, // the read answers 401 if the session really is gone
   );

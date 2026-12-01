@@ -12,7 +12,7 @@ import { formatResetDate as formatDate } from "@/lib/account/publication-allowan
 import { failureMessage, thrownMessage } from "@/lib/http/request-errors";
 import { useSession } from "@/lib/auth/session";
 import { useFormFeedback } from "@/lib/forms/use-form-feedback";
-import { CHANGE_REASON, LOOKUP_REASON, checkReason, reasonMessage } from "../accounts/accounts-api";
+import { CHANGE_REASON, checkReason, reasonMessage } from "../accounts/accounts-api";
 
 type Row = components["schemas"]["VerificationQueue"]["results"][number];
 type Detail = components["schemas"]["VerificationDetail"];
@@ -32,7 +32,7 @@ async function fetchQueue(status: Status, after: string | null) {
   return withTimeout((signal) => api.GET("/api/v1/admin/verification-requests", { params: { query: { status, cursor } }, cache: "no-store", signal }));
 }
 
-/** The Verification review queue (Story 8.4). Submitted details are shown only after a recorded reason. */
+/** The Verification review queue (Story 8.4). Opening a request shows what the agency submitted; the opening is audited. */
 export function VerificationQueue() {
   const router = useRouter();
   const { refresh } = useSession();
@@ -82,7 +82,7 @@ export function VerificationQueue() {
       <header className="border-b border-line pb-5">
         <p className="eyebrow mb-2">Agency trust</p>
         <h1 className="page-title mb-2">Verification</h1>
-        <p className="muted mb-0">Review agency verification requests. Opening a request is recorded with your reason.</p>
+        <p className="muted mb-0">Review agency verification requests. Each one you open is recorded in the audit log.</p>
       </header>
       {/* The one live region of this page. */}
       <p role="status" aria-live="polite" className={announcement && !notice ? "rounded-xl bg-accent-soft p-4 font-semibold text-accent" : "sr-only"} data-testid="verification-announcement">
@@ -178,7 +178,7 @@ export function VerificationQueue() {
   );
 }
 
-/** One request: the reasoned read first, then its details, history and the decisions its status allows. */
+/** One request: its details, history and the decisions its status allows. */
 function Review({
   row,
   onSessionGone,
@@ -194,8 +194,6 @@ function Review({
   onDone: (message: string) => void;
   onChanged: () => void;
 }) {
-  const [reason, setReason] = useState("");
-  const [reasonError, setReasonError] = useState("");
   const [detail, setDetail] = useState<Detail | null>(null);
   const [decision, setDecision] = useState("");
   const [decisionError, setDecisionError] = useState("");
@@ -228,30 +226,32 @@ function Review({
     onNotice(failureMessage(status, retryAfter));
   }
 
-  function open(event: React.FormEvent) {
-    event.preventDefault();
-    const problem = checkReason(reason, LOOKUP_REASON);
-    setReasonError(problem);
-    if (problem) return;
-    void run(async () => {
-      const api = await getApi();
-      const { data, error, response } = await withCsrf((csrf) =>
-        withTimeout((signal) =>
-          api.POST("/api/v1/admin/verification-requests/{request_id}/read", {
-            params: { path: { request_id: row.id } },
-            body: { reason: reason.trim() },
-            headers: { "X-CSRFToken": csrf },
-            cache: "no-store",
-            signal,
-          }),
-        ),
-      );
-      if (response.ok && data) return setDetail(data);
-      const code = response.status === 400 ? readErrorBody(error)?.fields?.reason?.[0] : undefined;
-      if (code) return setReasonError(reasonMessage(code, LOOKUP_REASON));
-      await failed(response.status, response.headers.get("Retry-After"));
-    });
-  }
+  // The agency sent these details to be reviewed, so opening the request shows them.
+  const gone = useRef({ onSessionGone, onChanged, onNotice });
+  useEffect(() => {
+    gone.current = { onSessionGone, onChanged, onNotice };
+  });
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        const api = await getApi();
+        const { data, response } = await withTimeout((signal) =>
+          api.GET("/api/v1/admin/verification-requests/{request_id}/read", { params: { path: { request_id: row.id } }, cache: "no-store", signal }),
+        );
+        if (!current) return;
+        if (response.ok && data) return setDetail(data);
+        if (response.status === 401) return void gone.current.onSessionGone();
+        if (response.status === 404) return gone.current.onChanged();
+        gone.current.onNotice(failureMessage(response.status, response.headers.get("Retry-After")));
+      } catch (thrown) {
+        if (current) gone.current.onNotice(thrownMessage(thrown));
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [row.id]);
 
   function decide(action: Action) {
     if (action !== "approve") {
@@ -285,14 +285,7 @@ function Review({
         {row.business_name}
       </h2>
       {!detail ? (
-        <form noValidate onSubmit={open} aria-label="Open request">
-          <Field name="read-reason" label="Reason for opening" hint="10 to 300 characters, without contact details." errors={reasonError ? [reasonError] : undefined}>
-            {(props) => <input {...props} type="text" autoComplete="off" value={reason} onChange={(event) => setReason(event.target.value)} />}
-          </Field>
-          <button type="submit" className="primary-button" aria-disabled={busy}>
-            Show details
-          </button>
-        </form>
+        <p className="text-muted">Loading the details…</p>
       ) : (
         <>
           <dl className="account-details">

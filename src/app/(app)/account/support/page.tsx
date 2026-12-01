@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui/page-header";
 import { requireAccount } from "@/lib/auth/current-account";
 import { SupportClient } from "./support-client";
 
@@ -9,20 +8,13 @@ export default async function SupportPage() {
   const result = await requireAccount();
   if (result.kind === "unavailable") return null; // the layout shows the unavailable state
   const type = result.account.account_type;
+  if (type === "individual" || type === "agency") return <SupportClient />;
   return (
     <>
-      <PageHeader title="Support" eyebrow="Help">
-        Ask a question or contest a decision. We reply to your request here.
-      </PageHeader>
-      {type === "individual" || type === "agency" ? (
-        <div className="app-wide grid items-start gap-6 lg:grid-cols-2 [&>.card]:mb-0">
-          <SupportClient />
-        </div>
-      ) : (
-        <p className="card" data-testid="support-forbidden">
-          Support requests are available for individual and agency accounts.
-        </p>
-      )}
+      <h1 className="page-title">Support</h1>
+      <p className="card" data-testid="support-forbidden">
+        Support requests are available for individual and agency accounts.
+      </p>
     </>
   );
 }

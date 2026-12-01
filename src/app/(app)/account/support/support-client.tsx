@@ -1,9 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChatPanes } from "@/components/chat/chat-panes";
+import { SupportRow } from "@/components/support/support-row";
+import { SupportThread } from "@/components/support/support-thread";
+import { useLiveEvents } from "@/lib/messaging/live";
 import { Field } from "@/components/ui/form-field";
 import { formatResetDate as formatDate } from "@/lib/account/publication-allowance";
-import { SUPPORT_CATEGORIES, fetchSupportRequests, sendSupportRequest, type SupportCategory, type SupportRequest } from "@/lib/account/support";
+import { SUPPORT_CATEGORIES, SUPPORT_SEEN, fetchSupportRequests, sendSupportRequest, type SupportCategory, type SupportRequest } from "@/lib/support/support";
 import { useFormFeedback } from "@/lib/forms/use-form-feedback";
 import { ProfileLoadState, useResourceLoad, type ProfileFetch } from "@/lib/account/use-profile-load";
 
@@ -27,7 +31,7 @@ async function load(): Promise<ProfileFetch<SupportRequest[]>> {
 
 /** The form to write to the platform team and the requests sent before (Story 10.9). Suspended accounts may use it. */
 export function SupportClient() {
-  const { load: state, retry, sessionGone } = useResourceLoad<SupportRequest[]>(load, HEADING_ID, { signInPath: SIGN_IN_PATH });
+  const { load: state, read, retry, sessionGone } = useResourceLoad<SupportRequest[]>(load, HEADING_ID, { signInPath: SIGN_IN_PATH });
   const { announcement, announce, resetAnnouncement, notice, setNotice, showNotice, noticeRef } = useFormFeedback();
   const [category, setCategory] = useState<SupportCategory>("account");
   const [message, setMessage] = useState("");
@@ -35,11 +39,32 @@ export function SupportClient() {
   const [working, setWorking] = useState(false);
   const running = useRef(false);
   const [sent, setSent] = useState<SupportRequest[]>([]);
+  const [selected, setSelected] = useState<string | null>(null); // null: writing a new request
+
+  const reread = useCallback(() => void read(true), [read]);
+  useEffect(() => {
+    window.addEventListener(SUPPORT_SEEN, reread);
+    return () => window.removeEventListener(SUPPORT_SEEN, reread);
+  }, [reread]);
+  useLiveEvents(
+    state.kind === "ready",
+    (event) => {
+      if (event.type === "support.updated") reread();
+    },
+    reread,
+  );
 
   if (state.kind === "forbidden") {
     return <p className="card">Support requests are available for individual and agency accounts.</p>;
   }
-  if (state.kind !== "ready") return <ProfileLoadState load={state} onRetry={retry} noun="support requests" />;
+  if (state.kind !== "ready") {
+    return (
+      <>
+        <h1 className="page-title">Support</h1>
+        <ProfileLoadState load={state} onRetry={retry} noun="support requests" />
+      </>
+    );
+  }
   const requests = [...sent.filter((row) => !state.profile.some((known) => known.id === row.id)), ...state.profile];
 
   async function submit(event: React.FormEvent) {
@@ -58,6 +83,7 @@ export function SupportClient() {
     setWorking(false);
     if (result.kind === "ok") {
       setSent((rows) => [result.request, ...rows]);
+      setSelected(result.request.id);
       setMessage("");
       announce("Your request was recorded.");
       return;
@@ -67,57 +93,102 @@ export function SupportClient() {
     showNotice(result.kind === "failed" ? result.message : "This request could not be submitted.");
   }
 
-  return (
+  const current = requests.find((row) => row.id === selected) ?? null;
+  const composing = current === null;
+  const setComposing = () => setSelected(null);
+
+  const list = (
     <>
-      <p role="status" aria-live="polite" className={announcement && !notice ? "col-span-full rounded-xl bg-accent-soft p-4 font-semibold text-accent" : "sr-only"} data-testid="support-announcement">
-        {announcement}
-      </p>
-      {notice && (
-        <p ref={noticeRef} tabIndex={-1} className="state-note col-span-full" data-testid="support-notice">
-          {notice}
-        </p>
-      )}
-      <form className="card" noValidate onSubmit={submit} aria-label="Contact support">
-        <h2 className="section-title mb-3">Contact support</h2>
-        <p className="muted">Ask for help or contest a decision. You can send up to 5 requests a day.</p>
-        <Field name="support-category" label="Topic">
-          {(props) => (
-            <select {...props} value={category} onChange={(event) => setCategory(event.target.value as SupportCategory)}>
-              {Object.entries(SUPPORT_CATEGORIES).map(([value, text]) => (
-                <option key={value} value={value}>
-                  {text}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field name="support-message" label="Message" hint={`${MIN} to ${MAX} characters.`} errors={problem ? [problem] : undefined}>
-          {(props) => <textarea {...props} rows={6} maxLength={MAX} value={message} onChange={(event) => setMessage(event.target.value)} />}
-        </Field>
-        <button type="submit" className="primary-button min-h-12 px-8" aria-disabled={working || undefined}>
-          {working ? "Sending…" : "Send message"}
-        </button>
-      </form>
-      <section className="card" aria-labelledby={HEADING_ID}>
-        <h2 id={HEADING_ID} tabIndex={-1} className="section-title">
+      <div className="flex items-center justify-between gap-3 border-b border-line bg-surface px-5 py-4">
+        <h2 id={HEADING_ID} tabIndex={-1} className="font-serif text-[1.375rem] leading-tight font-semibold">
           Your requests
         </h2>
-        {requests.length === 0 && <p className="rounded-xl bg-sand px-4 py-8 text-center text-muted">No requests.</p>}
+        {!composing && (
+          <button type="button" className="secondary-button min-h-10 text-[0.875rem]" onClick={setComposing}>
+            New request
+          </button>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        {requests.length === 0 && <p className="m-2 rounded-2xl border border-line bg-surface p-6 text-center text-muted">No requests.</p>}
         {requests.length > 0 && (
-          <ul className="list-none divide-y divide-line p-0" aria-label="Your support requests">
+          <ul className="grid list-none gap-1 p-0" aria-label="Your support requests">
             {requests.map((row) => (
-              <li key={row.id} className="py-3" data-testid="support-row">
-                <p className="muted">
-                  {[SUPPORT_CATEGORIES[row.category], STATUS[row.status], `Sent ${formatDate(row.submitted_at)}`].join(" · ")}
-                </p>
-                <p className="account-text" style={{ whiteSpace: "pre-wrap" }}>
-                  {row.message}
-                </p>
-              </li>
+              <SupportRow
+                key={row.id}
+                initial={SUPPORT_CATEGORIES[row.category].slice(0, 1)}
+                title={`${SUPPORT_CATEGORIES[row.category]} · ${STATUS[row.status]}`}
+                detail={`Sent ${formatDate(row.submitted_at)} · ${row.message}`}
+                unread={row.unread_count}
+                selected={row.id === selected}
+                onOpen={() => {
+                  resetAnnouncement();
+                  setSelected(row.id);
+                }}
+              />
             ))}
           </ul>
         )}
-      </section>
+      </div>
+    </>
+  );
+
+  return (
+    <>
+      <p role="status" aria-live="polite" className={announcement && !notice ? "app-wide mb-4 rounded-xl bg-accent-soft p-4 font-semibold text-accent" : "sr-only"} data-testid="support-announcement">
+        {announcement}
+      </p>
+      {notice && (
+        <p ref={noticeRef} tabIndex={-1} className="state-note app-wide" data-testid="support-notice">
+          {notice}
+        </p>
+      )}
+      {/* The page's heading for a screen reader: on a phone the list beside the open chat is not shown. */}
+      <h1 className="sr-only">Support</h1>
+      <ChatPanes list={list} open={current !== null || requests.length === 0}>
+        {current ? (
+          <SupportThread
+            key={current.id}
+            side="me"
+            id={current.id}
+            title={SUPPORT_CATEGORIES[current.category]}
+            subtitle={`${STATUS[current.status]} · Sent ${formatDate(current.submitted_at)}`}
+            other="Support"
+            closed={current.status === "closed"}
+            actions={
+              <button type="button" className="text-link min-h-11 cursor-pointer text-[0.875rem]" onClick={setComposing}>
+                All requests
+              </button>
+            }
+            onSessionGone={sessionGone}
+            onChanged={reread}
+          />
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto p-6">
+            <form className="mx-auto max-w-xl" noValidate onSubmit={submit} aria-label="Contact support">
+              <h2 className="section-title mb-2">Contact support</h2>
+              <p className="muted">Ask for help or contest a decision. You can send up to 5 requests a day.</p>
+              <Field name="support-category" label="Topic">
+                {(props) => (
+                  <select {...props} value={category} onChange={(event) => setCategory(event.target.value as SupportCategory)}>
+                    {Object.entries(SUPPORT_CATEGORIES).map(([value, text]) => (
+                      <option key={value} value={value}>
+                        {text}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+              <Field name="support-message" label="Message" hint={`${MIN} to ${MAX} characters.`} errors={problem ? [problem] : undefined}>
+                {(props) => <textarea {...props} rows={6} maxLength={MAX} value={message} onChange={(event) => setMessage(event.target.value)} />}
+              </Field>
+              <button type="submit" className="primary-button min-h-12 px-8" aria-disabled={working || undefined}>
+                {working ? "Sending…" : "Send message"}
+              </button>
+            </form>
+          </div>
+        )}
+      </ChatPanes>
     </>
   );
 }

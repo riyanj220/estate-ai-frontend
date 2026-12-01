@@ -86,7 +86,13 @@ const KINDS: Record<string, KindEntry> = {
     href: () => "/account/closure",
     linkText: "Open the request",
   },
-  // Story 10.9: empty payload.
+  // Story 10.9: empty payloads; the reply is read on the support page.
+  "support.replied": {
+    title: "Support replied to your request.",
+    text: "Read the reply and answer it on the support page.",
+    href: () => "/account/support",
+    linkText: "Open support",
+  },
   "support.closed": {
     title: "Your support request was closed.",
     text: "You can send a new request if you still need help.",

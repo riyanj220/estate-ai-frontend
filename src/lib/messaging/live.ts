@@ -6,7 +6,10 @@ import { useEffect, useRef, useState } from "react";
  * are the site's). The socket is receive-only: nothing is ever sent on it, and its events carry ids only, so what is new is read
  * over REST. The shapes are the backend's `events.schema.json`.
  */
-export type LiveEvent = { type: "ready" } | { type: "message.created"; conversation_id: string; message_id: string; seq: number };
+export type LiveEvent =
+  | { type: "ready" }
+  | { type: "message.created"; conversation_id: string; message_id: string; seq: number }
+  | { type: "support.updated"; request_id: string };
 
 const SESSION_ENDED = 4401;
 const TOO_MANY = 4429;
@@ -17,7 +20,7 @@ export type LiveState = "connecting" | "live" | "off";
 function parse(data: unknown): LiveEvent | null {
   try {
     const event = JSON.parse(String(data)) as LiveEvent;
-    return event.type === "ready" || event.type === "message.created" ? event : null;
+    return event.type === "ready" || event.type === "message.created" || event.type === "support.updated" ? event : null;
   } catch {
     return null;
   }

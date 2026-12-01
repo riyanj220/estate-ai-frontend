@@ -43,7 +43,13 @@ export function ConversationList() {
     window.addEventListener(UNREAD_CHANGED, reread);
     return () => window.removeEventListener(UNREAD_CHANGED, reread);
   }, [read]);
-  useLiveEvents(state.kind === "ready", refresh, refresh); // a read answers 401 if the session really is gone
+  useLiveEvents(
+    state.kind === "ready",
+    (event) => {
+      if (event.type !== "support.updated") refresh();
+    },
+    refresh, // a read answers 401 if the session really is gone
+  );
 
   const first = state.kind === "ready" ? state.profile : null;
   const rows = first ? merge(first.results, older?.results ?? []) : [];

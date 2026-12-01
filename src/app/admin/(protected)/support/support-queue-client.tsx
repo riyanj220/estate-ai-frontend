@@ -1,14 +1,17 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { ChatPanes } from "@/components/chat/chat-panes";
+import { SupportRow } from "@/components/support/support-row";
+import { SupportThread } from "@/components/support/support-thread";
+import { useLiveEvents } from "@/lib/messaging/live";
 import type { components } from "@/api/schema";
 import { ErrorCard, LoadingSkeleton } from "@/components/ui/state-blocks";
 import { getApi } from "@/lib/http/api";
 import { formatResetDate as formatDate } from "@/lib/account/publication-allowance";
-import { SUPPORT_CATEGORIES } from "@/lib/account/support";
+import { SUPPORT_CATEGORIES, SUPPORT_SEEN } from "@/lib/support/support";
 import { useFormFeedback } from "@/lib/forms/use-form-feedback";
 import { cursorOf, useAdminRead, useAdminWrite } from "../moderation-shared";
-import { ReasonedRead } from "../reasoned-read";
 
 type Page = components["schemas"]["AdminSupportQueue"];
 type Row = Page["results"][number];
@@ -19,7 +22,7 @@ const CHANGED = "This request has changed. The list has been reloaded.";
 
 const label = (row: Row) => row.masked_email ?? "Closed account";
 
-/** The support queue (Story 10.9). The list holds no message text: reading one needs a recorded reason. */
+/** The support queue (Story 10.9). The list holds no message text: opening a request shows its conversation, live. */
 export function SupportQueue() {
   const [status, setStatus] = useState<Status>("open");
   const [cursor, setCursor] = useState<string | undefined>(undefined);
@@ -31,6 +34,19 @@ export function SupportQueue() {
   );
   const { data, failure, reload, gone } = useAdminRead<Page>(send, "/admin/support");
   const { working, write } = useAdminWrite(gone, (message) => (message ? showNotice(message) : setNotice("")));
+
+  const refresh = useCallback(() => void reload(), [reload]);
+  useEffect(() => {
+    window.addEventListener(SUPPORT_SEEN, refresh);
+    return () => window.removeEventListener(SUPPORT_SEEN, refresh);
+  }, [refresh]);
+  useLiveEvents(
+    true,
+    (event) => {
+      if (event.type === "support.updated") refresh();
+    },
+    refresh,
+  );
 
   function show(wanted: Status, after?: string) {
     resetAnnouncement();
@@ -69,7 +85,7 @@ export function SupportQueue() {
       <header className="border-b border-line pb-5">
         <p className="eyebrow mb-2">Customer operations</p>
         <h1 className="page-title mb-2">Support requests</h1>
-        <p className="muted mb-0">Messages from account holders, oldest first. Closing a request notifies its sender.</p>
+        <p className="muted mb-0">Conversations with account holders, oldest first. Replying or closing notifies the sender.</p>
       </header>
       {/* The one live region of this page. */}
       <p role="status" aria-live="polite" className={announcement && !notice ? "rounded-xl bg-accent-soft p-4 font-semibold text-accent" : "sr-only"} data-testid="support-announcement">
@@ -90,86 +106,87 @@ export function SupportQueue() {
           ))}
         </select>
       </div>
-      <div className={selected ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]" : ""}>
-        <section className="card" aria-labelledby="queue-title">
-          <h2 id="queue-title" className="section-title mb-3">
-            {LABELS[status]} requests
-          </h2>
-          {failure && <ErrorCard title="Queue unavailable" message={failure} onRetry={() => void reload()} />}
-          {!failure && !data && <LoadingSkeleton label="Loading requests…" variant="list" />}
-          {data && data.results.length === 0 && <p className="rounded-xl bg-sand px-4 py-8 text-center text-muted">No requests.</p>}
-          {data && data.results.length > 0 && (
-            <ul className="listing-list" aria-label="Requests">
-              {data.results.map((row) => (
-                <li key={row.id} className="listing-item" data-testid="support-row">
-                  <div className="min-w-0 flex-1">
-                    <p className="account-text font-semibold text-text">{label(row)}</p>
-                    <p className="muted account-text mb-0 text-[0.875rem]">
-                      {[SUPPORT_CATEGORIES[row.category], row.account_type === "agency" ? "Agency" : "Individual", row.account_state === "suspended" ? "Suspended" : null, `Sent ${formatDate(row.submitted_at)}`]
+      <ChatPanes
+        height="h-[calc(100dvh-22rem)] min-h-[32rem]"
+        open={selected !== null}
+        list={
+          <>
+            <h2 id="queue-title" className="border-b border-line bg-surface px-5 py-4 font-serif text-[1.375rem] leading-tight font-semibold">
+              {LABELS[status]} requests
+            </h2>
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">
+              {failure && <ErrorCard title="Queue unavailable" message={failure} onRetry={() => void reload()} />}
+              {!failure && !data && <LoadingSkeleton label="Loading requests…" variant="list" />}
+              {data && data.results.length === 0 && <p className="m-2 rounded-2xl border border-line bg-surface p-6 text-center text-muted">No requests.</p>}
+              {data && data.results.length > 0 && (
+                <ul className="grid list-none gap-1 p-0" aria-label="Requests">
+                  {data.results.map((row) => (
+                    <SupportRow
+                      key={row.id}
+                      initial={label(row).slice(0, 1)}
+                      title={label(row)}
+                      label={`Open request from ${label(row)}`}
+                      detail={[SUPPORT_CATEGORIES[row.category], row.account_type === "agency" ? "Agency" : "Individual", row.account_state === "suspended" ? "Suspended" : null, `Sent ${formatDate(row.submitted_at)}`]
                         .filter(Boolean)
                         .join(" · ")}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="secondary-button shrink-0"
-                    aria-label={`Open request from ${label(row)}`}
-                    onClick={() => {
-                      resetAnnouncement();
-                      setNotice("");
-                      setSelected(row);
-                    }}
-                  >
-                    Open
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {(data?.next || cursor) && (
-            <div className="image-actions mt-3">
-              {data?.next && (
-                <button type="button" className="secondary-button" onClick={() => show(status, cursorOf(data.next))}>
-                  Next page
-                </button>
+                      unread={row.unread_count}
+                      selected={selected?.id === row.id}
+                      onOpen={() => {
+                        resetAnnouncement();
+                        setNotice("");
+                        setSelected(row);
+                      }}
+                    />
+                  ))}
+                </ul>
               )}
-              {cursor && (
-                <button type="button" className="secondary-button" onClick={() => show(status)}>
-                  First page
-                </button>
+              {(data?.next || cursor) && (
+                <div className="image-actions p-2">
+                  {data?.next && (
+                    <button type="button" className="secondary-button" onClick={() => show(status, cursorOf(data.next))}>
+                      Next page
+                    </button>
+                  )}
+                  {cursor && (
+                    <button type="button" className="secondary-button" onClick={() => show(status)}>
+                      First page
+                    </button>
+                  )}
+                </div>
               )}
             </div>
-          )}
-        </section>
-        {selected && (
-          <section key={selected.id} className="card space-y-4" aria-label="Selected request" data-testid="support-selected">
-            <p className="account-text font-serif text-[1.125rem] font-semibold text-text">{label(selected)}</p>
-            <ReasonedRead<components["schemas"]["AdminSupportMessage"]>
-              title="Message"
-              onSessionGone={gone}
-              send={async (reason, csrf, signal) =>
-                (await getApi()).POST("/api/v1/admin/support-requests/{request_id}/read", {
-                  params: { path: { request_id: selected.id } },
-                  body: { reason },
-                  headers: { "X-CSRFToken": csrf },
-                  cache: "no-store",
-                  signal,
-                })
+          </>
+        }
+      >
+        {selected ? (
+          <section key={selected.id} className="flex min-h-0 flex-1 flex-col" aria-label="Selected request" data-testid="support-selected">
+            <SupportThread
+              side="admin"
+              id={selected.id}
+              title={label(selected)}
+              subtitle={`${SUPPORT_CATEGORIES[selected.category]} · ${LABELS[selected.status]}`}
+              other="Account holder"
+              closed={selected.status === "closed"}
+              actions={
+                <div className="flex gap-3">
+                  <button type="button" className="text-link min-h-11 cursor-pointer text-[0.875rem]" onClick={() => setSelected(null)}>
+                    Back to list
+                  </button>
+                  {selected.status === "open" && (
+                    <button type="button" className="secondary-button" aria-disabled={working || undefined} onClick={() => close(selected)}>
+                      Close request
+                    </button>
+                  )}
+                </div>
               }
-              show={(found) => (
-                <p className="account-text rounded-xl border border-line bg-bg/60 p-4 whitespace-pre-wrap">
-                  {found.message || "The message was erased with the account."}
-                </p>
-              )}
+              onSessionGone={gone}
+              onChanged={refresh}
             />
-            {selected.status === "open" && (
-              <button type="button" className="primary-button" aria-disabled={working || undefined} onClick={() => close(selected)}>
-                Close request
-              </button>
-            )}
           </section>
+        ) : (
+          <p className="m-auto max-w-72 p-8 text-center text-muted">Choose a request to read it and reply.</p>
         )}
-      </div>
+      </ChatPanes>
     </div>
   );
 }

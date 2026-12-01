@@ -25,7 +25,7 @@ async function expectNoViolations(page: Page, label: string) {
   }
 }
 
-test("a Suspended account writes to support; the administrator reads it with a reason and closes it @smoke", async ({ page, request }) => {
+test("a Suspended account writes to support; both sides reply live and the administrator closes it @smoke", async ({ page, request }) => {
   const message = "Please explain why my account was suspended.";
   await signInAs(page, request, "suspended");
   await page.goto("/account/profile");
@@ -43,15 +43,38 @@ test("a Suspended account writes to support; the administrator reads it with a r
   await signInAs(page, request, "admin");
   await page.goto("/admin/support");
   await expect(page.getByTestId("support-row")).toHaveCount(1);
+  await expect(page.getByTestId("support-row")).toContainText("1 unread");
   await expect(page.getByRole("main")).not.toContainText(message);
+  // No reason is asked: opening the request shows the conversation.
   await page.getByRole("button", { name: "Open request from a***@example.com" }).click();
   const selected = page.getByTestId("support-selected");
-  await selected.getByRole("button", { name: "Show message" }).click();
-  await expect(selected.getByLabel("Reason for reading")).toHaveAttribute("aria-invalid", "true");
-  await selected.getByLabel("Reason for reading").fill("Answering the request");
-  await selected.getByRole("button", { name: "Show message" }).click();
-  await expect(selected.getByTestId("private-data")).toHaveText(message);
+  const messages = selected.getByTestId("support-messages").getByRole("listitem");
+  await expect(messages).toHaveCount(1);
+  await expect(messages.first()).toContainText(message);
+  await expect(selected.getByTestId("support-live")).toHaveText("New messages appear as they arrive.");
+  await expect(page.getByTestId("support-row")).not.toContainText("unread");
+  await selected.getByLabel("Reply").fill("It was an automatic check. It is lifted now.");
+  await selected.getByRole("button", { name: "Send" }).click();
+  await expect(messages).toHaveCount(2);
   await expectNoViolations(page, "support queue");
+
+  // The account reads the reply, and sees the next one arrive without refreshing.
+  await signInAs(page, request, "suspended");
+  await page.goto("/account/support");
+  await expect(page.getByTestId("support-row")).toContainText("1 unread");
+  await page.getByTestId("support-row").getByRole("button").click();
+  const mine = page.getByTestId("support-messages").getByRole("listitem");
+  await expect(mine).toHaveCount(2);
+  await expect(mine.last()).toContainText("Support");
+  await page.getByLabel("Reply").fill("Thank you.");
+  await page.getByLabel("Reply").press("Enter");
+  await expect(mine).toHaveCount(3);
+  await expectNoViolations(page, "support conversation");
+
+  await signInAs(page, request, "admin");
+  await page.goto("/admin/support");
+  await page.getByRole("button", { name: "Open request from a***@example.com" }).click();
+  await expect(messages).toHaveCount(3);
   await selected.getByRole("button", { name: "Close request" }).click();
   await expect(page.getByTestId("support-announcement")).toHaveText("The request was closed.");
   await expect(page.getByTestId("support-row")).toHaveCount(0);

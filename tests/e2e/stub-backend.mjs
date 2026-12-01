@@ -2408,12 +2408,20 @@ const server = createServer((req, res) => {
       account_state: "active",
       submitted_at: verification.submitted_at,
     });
+    const detailOfVerification = () => {
+      const { registration_number, note, decided_at, decision_reason } = verification;
+      return { ...summary(), registration_number, note, decided_at, decision_reason, history: verificationHistory };
+    };
     const admin = url.pathname.startsWith("/api/v1/admin/");
     if (!hasSession()) return json(401, envelope("unauthenticated", "Authentication required."));
     if (admin && !sessionAdmin) return json(404, envelope("not_found", "Not found."));
     if (!admin && (sessionAdmin || !meMode.startsWith("agency"))) return json(403, envelope("forbidden", "Forbidden."));
     if (req.method === "GET") {
       if (!admin) return json(200, own());
+      if (url.pathname.endsWith("/read")) {
+        verificationPosts.push({ action: "read", body: null, token: null });
+        return json(200, detailOfVerification());
+      }
       const wanted = url.searchParams.get("status") ?? "pending";
       return json(200, { next: null, previous: null, results: verification?.status === wanted ? [summary()] : [] });
     }
@@ -2436,10 +2444,6 @@ const server = createServer((req, res) => {
         return json(200, own());
       }
       if (!url.pathname.includes(VERIFICATION_ID) || !verification) return json(404, envelope("not_found", "Not found."));
-      if (action === "read") {
-        const { registration_number, note, decided_at, decision_reason } = verification;
-        return json(200, { ...summary(), registration_number, note, decided_at, decision_reason, history: verificationHistory });
-      }
       if (verification.status !== (action === "revoke" ? "verified" : "pending")) return conflict();
       const status = { approve: "verified", reject: "rejected", revoke: "revoked" }[action];
       decide({ approve: "approved", reject: "rejected", revoke: "revoked" }[action], status, body?.reason ?? "");
@@ -2546,9 +2550,24 @@ const server = createServer((req, res) => {
     if (!hasSession()) return json(401, envelope("unauthenticated", "Authentication required."));
     if (admin && !sessionAdmin) return json(404, envelope("not_found", "Not found."));
     if (!admin && sessionAdmin) return json(403, envelope("forbidden", "Forbidden."));
-    const row = ({ id, category, status, submitted_at, closed_at }) => ({ id, category, status, submitted_at, closed_at, account_id: CLOSURE_ID, account_type: "individual", account_state: "suspended", masked_email: "a***@example.com" });
+    const unread = (entry, fromAdmin) => (entry.thread ?? []).filter((item) => item.from_admin === fromAdmin && item.seq > (fromAdmin ? entry.requesterSeen : entry.adminSeen)).length;
+    const row = (entry) => {
+      const { id, category, status, submitted_at, closed_at } = entry;
+      return { id, category, status, submitted_at, closed_at, account_id: CLOSURE_ID, account_type: "individual", account_state: "suspended", masked_email: "a***@example.com", unread_count: unread(entry, false), last_message_at: submitted_at };
+    };
+    const own = ({ id, category, message, status, submitted_at, closed_at, ...entry }) => ({ id, category, message, status, submitted_at, closed_at, unread_count: unread(entry, true) });
+    const part = /support-requests\/([^/]+)\/(messages|seen)$/.exec(url.pathname);
+    const shown = (item) => ({ ...item, mine: item.from_admin === admin, client_message_id: item.from_admin === admin ? item.client_message_id : null });
+    const updated = (entry) => {
+      for (const socket of liveSockets) socket.write(textFrame({ type: "support.updated", request_id: entry.id }));
+    };
     if (req.method === "GET") {
-      if (!admin) return json(200, { results: support });
+      if (part) {
+        const entry = support.find((item) => item.id === part[1]);
+        if (!entry) return json(404, envelope("not_found", "Not found."));
+        return json(200, { messages: entry.thread.map(shown) });
+      }
+      if (!admin) return json(200, { results: support.map(own) });
       const wanted = url.searchParams.get("status") ?? "open";
       return json(200, { next: null, previous: null, results: support.filter((entry) => entry.status === wanted).map(row) });
     }
@@ -2560,15 +2579,30 @@ const server = createServer((req, res) => {
           return res.end(JSON.stringify(envelope("throttled", "Too many requests.")));
         }
         const id = `00000000-0000-4000-9000-${String(support.length + 1).padStart(12, "0")}`;
-        const entry = { id, category: body.category, message: body.message, status: "open", submitted_at: "2026-11-27T10:00:00+05:00", closed_at: null };
-        support.unshift(entry);
-        return json(201, entry);
+        if (!part) {
+          const first = { seq: 1, from_admin: false, body: body.message, sent_at: "2026-11-27T10:00:00+05:00", client_message_id: null };
+          const entry = { id, category: body.category, message: body.message, status: "open", submitted_at: "2026-11-27T10:00:00+05:00", closed_at: null, thread: [first], requesterSeen: 1, adminSeen: 0 };
+          support.unshift(entry);
+          updated(entry);
+          return json(201, own(entry));
+        }
       }
       const entry = support.find((item) => url.pathname.includes(item.id));
       if (!entry) return json(404, envelope("not_found", "Not found."));
-      if (url.pathname.endsWith("/read")) return json(200, { ...row(entry), message: entry.message });
+      if (part?.[2] === "seen") {
+        entry[admin ? "adminSeen" : "requesterSeen"] = body.seq;
+        res.writeHead(204);
+        return res.end();
+      }
       if (entry.status !== "open") return json(409, envelope("conflict", "Conflict."));
+      if (part?.[2] === "messages") {
+        const message = { seq: entry.thread.length + 1, from_admin: admin, body: body.body, sent_at: "2026-11-27T10:30:00+05:00", client_message_id: req.headers["idempotency-key"] ?? null };
+        entry.thread.push(message);
+        updated(entry);
+        return json(201, shown(message));
+      }
       Object.assign(entry, { status: "closed", closed_at: "2026-11-27T11:00:00+05:00" });
+      updated(entry);
       return json(200, row(entry));
     });
   }
@@ -5037,7 +5071,8 @@ const server = createServer((req, res) => {
 
 server.on("upgrade", (req, socket) => {
   socket.on("error", () => {});
-  const signedIn = liveSession && !sessionAdmin && (req.headers.cookie ?? "").includes(SESSION_COOKIE);
+  // As the real server: administrators too (they hear of support requests only).
+  const signedIn = liveSession && (req.headers.cookie ?? "").includes(SESSION_COOKIE);
   if (req.url !== "/ws" || liveMode === "off" || !signedIn || !req.headers.origin) return socket.end("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n");
   const accept = createHash("sha1").update(`${req.headers["sec-websocket-key"]}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
   socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);

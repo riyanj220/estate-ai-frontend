@@ -936,7 +936,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/support-requests/{request_id}/read": {
+    "/api/v1/admin/support-requests/{request_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The messages of a support request, oldest first
+         * @description Another account's or an unknown id is `404 not_found`. Never cached.
+         */
+        get: operations["admin_support_requests_messages_retrieve"];
+        put?: never;
+        /**
+         * Reply in an open support request
+         * @description Needs `X-CSRFToken` and an `Idempotency-Key`, which is the client message id: the same one again returns the saved message. A closed request is `409 conflict`.
+         */
+        post: operations["admin_support_requests_messages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/support-requests/{request_id}/seen": {
         parameters: {
             query?: never;
             header?: never;
@@ -946,10 +970,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Read one support request's message, with a recorded reason
-         * @description Needs `X-CSRFToken`. Every read is audited with its reason. An unknown id is `404 not_found`. Visitors get `401 unauthenticated`; signed-in non-administrators get `404 not_found`. Never cached.
+         * Mark a support request as seen up to a message
+         * @description Needs `X-CSRFToken`. The mark never goes back.
          */
-        post: operations["read_admin_support_request"];
+        post: operations["admin_support_requests_seen_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1003,13 +1027,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * Read one request's submitted details and history, with a reason
-         * @description Needs `X-CSRFToken`. A reasoned private read: `reason` (10 to 300 characters, one line, no contact details) is recorded in the audit trail. Visitors get `401 unauthenticated`; signed-in non-administrators get `404 not_found`. Never cached.
+         * One request's submitted details and history
+         * @description That an administrator opened it is audited. Visitors get `401 unauthenticated`; signed-in non-administrators get `404 not_found`. Never cached.
          */
-        post: operations["read_admin_verification_request"];
+        get: operations["read_admin_verification_request"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2229,6 +2253,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/support-requests/{request_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The messages of a support request, oldest first
+         * @description Another account's or an unknown id is `404 not_found`. Never cached.
+         */
+        get: operations["me_support_requests_messages_retrieve"];
+        put?: never;
+        /**
+         * Reply in an open support request
+         * @description Needs `X-CSRFToken` and an `Idempotency-Key`, which is the client message id: the same one again returns the saved message. A closed request is `409 conflict`.
+         */
+        post: operations["me_support_requests_messages_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/support-requests/{request_id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a support request as seen up to a message
+         * @description Needs `X-CSRFToken`. The mark never goes back.
+         */
+        post: operations["me_support_requests_seen_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -2939,25 +3007,6 @@ export interface components {
             /** @description Six digits from the authenticator; only for an enrolled administrator. */
             code?: string;
         };
-        AdminSupportMessage: {
-            /** Format: uuid */
-            id: string;
-            category: components["schemas"]["SupportCategoryEnum"];
-            status: components["schemas"]["SupportStatusEnum"];
-            /** Format: uuid */
-            account_id: string;
-            account_type: string | null;
-            /** @description `email_unverified`, `active`, `suspended` or `deactivated`. */
-            account_state: string | null;
-            /** @description Null once closed. */
-            masked_email: string | null;
-            /** Format: date-time */
-            submitted_at: string;
-            /** Format: date-time */
-            closed_at: string | null;
-            /** @description Private. Empty once erased. */
-            message: string;
-        };
         AdminSupportQueue: {
             next: string | null;
             previous: string | null;
@@ -2979,6 +3028,10 @@ export interface components {
             submitted_at: string;
             /** Format: date-time */
             closed_at: string | null;
+            /** @description Messages no administrator has seen. */
+            unread_count: number;
+            /** Format: date-time */
+            last_message_at: string | null;
         };
         /** @description Who advertises the Listing (FR-39). Nothing else about the owner is public here. */
         Advertiser: {
@@ -5731,6 +5784,22 @@ export interface components {
          * @enum {string}
          */
         SupportCategoryEnum: "account" | "decision" | "technical" | "other";
+        SupportMessage: {
+            /** @description 1 is the message that opened the request. */
+            seq: number;
+            /** @description Written by the caller's side. */
+            mine: boolean;
+            from_admin: boolean;
+            /** @description Private. Empty once erased. */
+            body: string;
+            /** Format: date-time */
+            sent_at: string;
+            /** @description The sender's own `Idempotency-Key`. */
+            client_message_id: string | null;
+        };
+        SupportReplyRequest: {
+            body: string;
+        };
         SupportRequest: {
             /** Format: uuid */
             id: string;
@@ -5741,6 +5810,11 @@ export interface components {
             submitted_at: string;
             /** Format: date-time */
             closed_at: string | null;
+            /** @description Replies not seen yet. */
+            unread_count: number;
+        };
+        SupportSeenRequest: {
+            seq: number;
         };
         /**
          * @description * `open` - open
@@ -5751,6 +5825,10 @@ export interface components {
         SupportSubmitRequest: {
             category: components["schemas"]["SupportCategoryEnum"];
             message: string;
+        };
+        SupportThread: {
+            /** @description Oldest first. */
+            messages: components["schemas"]["SupportMessage"][];
         };
         /**
          * @description * `listing` - listing
@@ -9894,7 +9972,169 @@ export interface operations {
             };
         };
     };
-    read_admin_support_request: {
+    admin_support_requests_messages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The thread */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportThread"];
+                };
+            };
+            /** @description Bad request or validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying, when known. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_support_requests_messages_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportMessage"];
+                };
+            };
+            /** @description Bad request or validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying, when known. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    admin_support_requests_seen_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -9905,18 +10145,16 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReasonedReadRequest"];
+                "application/json": components["schemas"]["SupportSeenRequest"];
             };
         };
         responses: {
-            /** @description The text */
-            200: {
+            /** @description Marked */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["AdminSupportMessage"];
-                };
+                content?: never;
             };
             /** @description Bad request or validation error */
             400: {
@@ -10142,11 +10380,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReasonedReadRequest"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description The request */
             200: {
@@ -16107,6 +16341,248 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SupportRequest"];
                 };
+            };
+            /** @description Bad request or validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying, when known. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    me_support_requests_messages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The thread */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportThread"];
+                };
+            };
+            /** @description Bad request or validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying, when known. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    me_support_requests_messages_create: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportMessage"];
+                };
+            };
+            /** @description Bad request or validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying, when known. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    me_support_requests_seen_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportSeenRequest"];
+            };
+        };
+        responses: {
+            /** @description Marked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad request or validation error */
             400: {

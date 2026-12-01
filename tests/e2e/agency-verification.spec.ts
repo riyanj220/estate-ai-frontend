@@ -45,7 +45,7 @@ test("an Agency requests, is rejected with a reason, resubmits, is verified and 
   await expect(state).toHaveText("Pending review");
   await expect(form).toHaveCount(0);
 
-  // The administrator: nothing private before a recorded reason.
+  // The administrator: nothing private in the list; opening a request shows it.
   await signInAs(page, request, "admin");
   await page.goto("/admin/verification");
   const rows = page.getByTestId("verification-row");
@@ -53,10 +53,7 @@ test("an Agency requests, is rejected with a reason, resubmits, is verified and 
   await expect(page.getByText("REG/2024-17")).toHaveCount(0);
   await page.getByRole("button", { name: "Review Harbour Homes" }).click();
   const review = page.getByTestId("verification-review");
-  await review.getByRole("button", { name: "Show details" }).click();
-  await expect(review.getByLabel("Reason for opening")).toHaveAttribute("aria-invalid", "true");
-  await review.getByLabel("Reason for opening").fill("Reviewing the verification queue");
-  await review.getByRole("button", { name: "Show details" }).click();
+  await expect(review.getByLabel("Reason for opening")).toHaveCount(0); // opening shows the details
   await expect(review.getByRole("definition").filter({ hasText: "REG/2024-17" })).toBeVisible();
   await expectNoViolations(page, "admin review");
   await review.getByRole("button", { name: "Reject" }).click();
@@ -77,8 +74,6 @@ test("an Agency requests, is rejected with a reason, resubmits, is verified and 
   await page.goto("/admin/verification");
   const openRequest = async () => {
     await page.getByRole("button", { name: "Review Harbour Homes" }).click();
-    await review.getByLabel("Reason for opening").fill("Reviewing the verification queue");
-    await review.getByRole("button", { name: "Show details" }).click();
   };
   await openRequest();
   await review.getByRole("button", { name: "Approve" }).click();
