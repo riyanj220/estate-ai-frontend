@@ -274,7 +274,7 @@ export function StatusActions({
   const flag = working ? true : undefined;
   const disabled = blocked || working || dirty ? true : undefined;
   return (
-    <section className="card" aria-labelledby="status-title" data-testid="status-section" style={{ marginBottom: "var(--space)" }}>
+    <section className="card" aria-labelledby="status-title" data-testid="status-section">
       <h2 id="status-title" className="section-title">
         {STATUS_TITLE}
       </h2>

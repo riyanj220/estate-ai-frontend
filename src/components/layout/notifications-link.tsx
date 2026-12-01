@@ -18,7 +18,7 @@ export function NotificationsLink() {
   const label = unreadLabel(count);
   const pathname = usePathname();
   return (
-    <Link href={NOTIFICATIONS_PATH} className="text-link" aria-current={pathname === NOTIFICATIONS_PATH ? "page" : undefined} aria-label={label ? `Notifications, ${label} unread` : undefined}>
+    <Link href={NOTIFICATIONS_PATH} className="text-link" aria-current={pathname === NOTIFICATIONS_PATH || pathname.startsWith(`${NOTIFICATIONS_PATH}/`) ? "page" : undefined} aria-label={label ? `Notifications, ${label} unread` : undefined}>
       Notifications
       {label && (
         <>

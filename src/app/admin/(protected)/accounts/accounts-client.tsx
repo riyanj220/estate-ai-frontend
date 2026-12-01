@@ -107,33 +107,40 @@ export function Accounts() {
 
   const account = found?.account;
   return (
-    <>
-      <h1 className="page-title">Accounts</h1>
+    <div className="space-y-6">
+      <header className="border-b border-line pb-5">
+        <p className="eyebrow mb-2">Account management</p>
+        <h1 className="page-title mb-0">Accounts</h1>
+      </header>
       <Directory />
-      <h2 className="section-title">Look up by email</h2>
-      <p className="muted">Look up an Individual or Agency account to suspend or reactivate it. Every lookup is recorded with your reason.</p>
+      <div>
+        <h2 className="section-title">Look up by email</h2>
+        <p className="muted">Look up an Individual or Agency account to suspend or reactivate it. Every lookup is recorded with your reason.</p>
+      </div>
       {/* The one live region of this page. */}
-      <p role="status" aria-live="polite" className={announcement && !notice ? "muted" : "sr-only"} data-testid="accounts-status">
+      <p role="status" aria-live="polite" className={announcement && !notice ? "rounded-xl bg-accent-soft p-4 font-semibold text-accent" : "sr-only"} data-testid="accounts-status">
         {announcement}
       </p>
-      <form className="card" noValidate onSubmit={(event) => void onSubmit(event)} aria-label="Account lookup" style={{ marginBottom: "var(--space)" }}>
-        <Field name="email" label="Email address of the account" errors={errors.email ? [errors.email] : undefined}>
-          {(props) => <input {...props} ref={emailInput} type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} />}
-        </Field>
-        <Field
-          name="lookup-reason"
-          label="Reason for the lookup"
-          hint="10 to 300 characters, without contact details."
-          errors={errors.reason ? [errors.reason] : undefined}
-        >
-          {(props) => <input {...props} ref={reasonInput} type="text" autoComplete="off" value={reason} onChange={(event) => setReason(event.target.value)} />}
-        </Field>
-        <button type="submit" className="primary-button" aria-disabled={searching || undefined}>
+      <form className="card" noValidate onSubmit={(event) => void onSubmit(event)} aria-label="Account lookup">
+        <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 [&_.field]:mb-0 [&_.field]:flex [&_.field]:h-full [&_.field]:flex-col [&_.field_input]:mt-auto">
+          <Field name="email" label="Email address of the account" hint="Registered email address of the account." errors={errors.email ? [errors.email] : undefined}>
+            {(props) => <input {...props} ref={emailInput} type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} />}
+          </Field>
+          <Field
+            name="lookup-reason"
+            label="Reason for the lookup"
+            hint="10 to 300 characters, without contact details."
+            errors={errors.reason ? [errors.reason] : undefined}
+          >
+            {(props) => <input {...props} ref={reasonInput} type="text" autoComplete="off" value={reason} onChange={(event) => setReason(event.target.value)} />}
+          </Field>
+        </div>
+        <button type="submit" className="primary-button mt-5" aria-disabled={searching || undefined}>
           {searching ? "Looking up…" : "Look up"}
         </button>
       </form>
       {notice && (
-        <p ref={noticeRef} tabIndex={-1} className="state-note" data-testid="accounts-notice">
+        <p ref={noticeRef} tabIndex={-1} className="notice" data-testid="accounts-notice">
           {notice}
         </p>
       )}
@@ -184,6 +191,6 @@ export function Accounts() {
           )}
         </section>
       )}
-    </>
+    </div>
   );
 }

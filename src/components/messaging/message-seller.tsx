@@ -78,7 +78,11 @@ export function MessageSeller({ listingId }: { listingId: string }) {
       <p role="status" className={failure ? "state-note" : "sr-only"} data-testid="message-status">
         {failure}
       </p>
-      {open && <MessageForm label="Your message to the seller" send={send} onCancel={() => setOpen(false)} />}
+      {open && (
+        <div className="mt-3 rounded-xl border border-line bg-bg/70 p-4">
+          <MessageForm label="Your message to the seller" send={send} onCancel={() => setOpen(false)} />
+        </div>
+      )}
     </div>
   );
 }

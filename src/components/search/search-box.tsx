@@ -108,10 +108,13 @@ export function SearchBox({ path }: { path: string }) {
   const unsupported = outcome.kind === "searched" ? outcome.answer.unsupported : outcome.kind === "failed" ? outcome.unsupported : [];
 
   return (
-    <section className="card filter-form max-w-208" aria-label="Search by description" data-testid="search-box">
+    <section className="card filter-form border-accent/20 bg-surface" aria-label="Search by description" data-testid="search-box">
       <form onSubmit={onSubmit} noValidate>
         <div className="field m-0">
-          <label className="text-[1.0625rem]" htmlFor="search-text">Describe what you are looking for</label>
+          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+            <span aria-hidden="true" className="text-gold">✦</span>
+            <label className="mb-0 text-[1.0625rem]" htmlFor="search-text">Describe what you are looking for</label>
+          </div>
           <p className="hint mb-3.5" id="search-hint">
             For example: house for sale in Clifton under 5 crore, at least 4 bedrooms, near a park.
           </p>

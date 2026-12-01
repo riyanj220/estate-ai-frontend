@@ -15,8 +15,8 @@ const LIST_HEADING_ID = "portfolio-listings-title";
 const SIGN_IN_PATH = "/sign-in?next=%2Fdashboard";
 const FOCUS_INTERVAL_MS = 5000;
 // A figure under its label: the text still reads "Label: 3".
-const TILE = "rounded-2xl bg-accent-soft p-4 text-[0.8125rem] font-semibold text-muted";
-const FIGURE = "mt-1 block font-serif text-[2rem] leading-none text-accent";
+const TILE = "rounded-2xl border border-accent/15 bg-accent-soft/75 p-4 text-[0.8125rem] font-semibold text-muted";
+const FIGURE = "mt-1.5 block font-serif text-[2rem] leading-none text-accent";
 const day = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
 
 async function loadTotals(): Promise<ProfileFetch<Totals>> {
@@ -121,7 +121,8 @@ function Portfolio({ sessionGone }: { sessionGone: () => void }) {
       </h2>
       <p className="muted text-[0.875rem]">A view is counted once per browser in 30 minutes. Your own views are not counted.</p>
       <FilterForm onApply={apply} />
-      <p role="status" className={rows.kind === "ready" && rows.results.length > 0 ? "sr-only" : "muted"} data-testid="portfolio-status">
+      <p role="status" className={rows.kind === "ready" && rows.results.length > 0 ? "sr-only" : "muted mt-4 mb-0 flex items-center gap-2"} data-testid="portfolio-status">
+        {rows.kind === "loading" && <span className="spinner" aria-hidden="true" />}
         {rows.kind === "loading"
           ? "Loading listings…"
           : rows.kind === "ready"
@@ -130,10 +131,23 @@ function Portfolio({ sessionGone }: { sessionGone: () => void }) {
               : `${rows.results.length} listing${rows.results.length === 1 ? "" : "s"} shown`
             : ""}
       </p>
+      {rows.kind === "loading" && (
+        <div aria-hidden="true" className="mt-4 divide-y divide-line border-t border-line">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className="flex items-center justify-between gap-4 py-4">
+              <div className="space-y-2">
+                <div className="h-4 w-48 animate-pulse rounded-md bg-sand" />
+                <div className="h-3.5 w-64 animate-pulse rounded-md bg-sand" />
+              </div>
+              <div className="h-7 w-32 animate-pulse rounded-full bg-sand" />
+            </div>
+          ))}
+        </div>
+      )}
       {rows.kind === "error" && (
-        <div role="alert">
-          <p>{rows.message ?? "We could not load your listings."}</p>
-          <button type="button" className="secondary-button" onClick={() => apply(filters)}>
+        <div role="alert" className="mt-4 rounded-xl border border-[#f2c2be] bg-[#fff9f8] p-4">
+          <p className="font-medium text-text">{rows.message ?? "We could not load your listings."}</p>
+          <button type="button" className="secondary-button mt-3" onClick={() => apply(filters)}>
             Try again
           </button>
         </div>
@@ -146,11 +160,11 @@ function Portfolio({ sessionGone }: { sessionGone: () => void }) {
         </ul>
       )}
       {rows.kind === "ready" && rows.next && (
-        <button type="button" className="secondary-button" aria-disabled={more === "busy" ? true : undefined} onClick={loadMore}>
+        <button type="button" className="secondary-button mt-4" aria-disabled={more === "busy" ? true : undefined} onClick={loadMore}>
           Load more
         </button>
       )}
-      {more === "failed" && <p role="alert">We could not load more listings. Try again.</p>}
+      {more === "failed" && <p role="alert" className="state-note mt-3">We could not load more listings. Try again.</p>}
     </section>
   );
 }

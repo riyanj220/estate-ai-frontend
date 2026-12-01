@@ -297,7 +297,7 @@ export function CorrectionSection({
   if (eligibility === "loading") return null;
   if (eligibility === "failed") {
     return (
-      <div className="card" data-testid="correction-check-failed" style={{ marginBottom: "var(--space)" }}>
+      <div className="card" data-testid="correction-check-failed">
         <p className="muted">{CORRECTION_CHECK_FAILED}</p>
         <button type="button" className="secondary-button" onClick={() => void check()}>
           Retry<span className="sr-only"> the correction check</span>
@@ -307,7 +307,7 @@ export function CorrectionSection({
   }
   if (!eligibility.available) {
     return (
-      <p className="hint" data-testid="correction-note" style={{ marginBottom: "var(--space)" }}>
+      <p className="hint" data-testid="correction-note">
         {CORRECTION_NOTE}
       </p>
     );
@@ -324,7 +324,7 @@ export function CorrectionSection({
   const extras = [...new Set([values.locality, saved.locality])].filter((id) => id !== "" && !localities.items.some((item) => item.id === id));
   const shown = NAMES.filter((name) => name !== "marla_basis" || isMarlaUnit(values.area_unit));
   return (
-    <section className="card" aria-labelledby="correction-title" data-testid="correction-section" style={{ marginBottom: "var(--space)" }}>
+    <section className="card" aria-labelledby="correction-title" data-testid="correction-section">
       <h2 id="correction-title" className="section-title">
         {CORRECTION_TITLE}
       </h2>

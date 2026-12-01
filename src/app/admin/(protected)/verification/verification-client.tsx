@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Field } from "@/components/ui/form-field";
+import { ErrorCard, LoadingSkeleton } from "@/components/ui/state-blocks";
 import type { components } from "@/api/schema";
 import { getApi } from "@/lib/http/api";
 import { withCsrf } from "@/lib/http/csrf";
@@ -77,19 +78,22 @@ export function VerificationQueue() {
   }
 
   return (
-    <>
-      <h1 className="page-title">Verification</h1>
-      <p className="muted">Review agency verification requests. Opening a request is recorded with your reason.</p>
+    <div className="space-y-6">
+      <header className="border-b border-line pb-5">
+        <p className="eyebrow mb-2">Agency trust</p>
+        <h1 className="page-title mb-2">Verification</h1>
+        <p className="muted mb-0">Review agency verification requests. Opening a request is recorded with your reason.</p>
+      </header>
       {/* The one live region of this page. */}
-      <p role="status" aria-live="polite" className={announcement && !notice ? "muted" : "sr-only"} data-testid="verification-announcement">
+      <p role="status" aria-live="polite" className={announcement && !notice ? "rounded-xl bg-accent-soft p-4 font-semibold text-accent" : "sr-only"} data-testid="verification-announcement">
         {announcement}
       </p>
       {notice && (
-        <p ref={noticeRef} tabIndex={-1} className="state-note" data-testid="verification-notice">
+        <p ref={noticeRef} tabIndex={-1} className="notice" data-testid="verification-notice">
           {notice}
         </p>
       )}
-      <div className="field">
+      <div className="field max-w-xs">
         <label htmlFor="verification-filter">Show</label>
         <select
           id="verification-filter"
@@ -109,71 +113,68 @@ export function VerificationQueue() {
           ))}
         </select>
       </div>
-      <section className="card" aria-labelledby="queue-title" style={{ marginBottom: "var(--space)" }}>
-        <h2 id="queue-title" className="section-title">
-          {LABELS[status]} requests
-        </h2>
-        {list.kind === "loading" && <p className="muted">Loading requests…</p>}
-        {list.kind === "error" && (
-          <div role="alert">
-            <p>{list.message}</p>
-            <button type="button" className="secondary-button" onClick={() => reload(status)}>
-              Try again
+      <div className={selected ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]" : ""}>
+        <section className="card" aria-labelledby="queue-title">
+          <h2 id="queue-title" className="section-title mb-3">
+            {LABELS[status]} requests
+          </h2>
+          {list.kind === "loading" && <LoadingSkeleton label="Loading requests…" variant="list" />}
+          {list.kind === "error" && <ErrorCard title="Queue unavailable" message={list.message} onRetry={() => reload(status)} />}
+          {list.kind === "ready" && list.rows.length === 0 && <p className="rounded-xl bg-sand px-4 py-8 text-center text-muted">No requests.</p>}
+          {list.kind === "ready" && list.rows.length > 0 && (
+            <ul className="listing-list" aria-label="Requests">
+              {list.rows.map((row) => (
+                <li key={row.id} className="listing-item" data-testid="verification-row">
+                  <div className="min-w-0 flex-1">
+                    <p className="account-text font-semibold text-text">{row.business_name}</p>
+                    <p className="muted account-text mb-0 text-[0.875rem]">
+                      {[row.agency_name ?? "Account removed", row.account_state === "suspended" ? "Suspended" : null, `Sent ${formatDate(row.submitted_at)}`].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary-button shrink-0"
+                    aria-label={`Review ${row.business_name}`}
+                    onClick={() => {
+                      resetAnnouncement();
+                      setNotice("");
+                      setSelected(row);
+                    }}
+                  >
+                    Review
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {list.kind === "ready" && list.next && (
+            <button type="button" className="secondary-button mt-3" onClick={() => void read(status, list.next, list.rows)}>
+              Load more
             </button>
-          </div>
+          )}
+        </section>
+        {selected && (
+          <Review
+            key={selected.id}
+            row={selected}
+            onSessionGone={sessionGone}
+            onStart={() => {
+              resetAnnouncement();
+              setNotice("");
+            }}
+            onNotice={showNotice}
+            onDone={(message) => {
+              announce(message);
+              reload(status);
+            }}
+            onChanged={() => {
+              showNotice(CHANGED);
+              reload(status);
+            }}
+          />
         )}
-        {list.kind === "ready" && list.rows.length === 0 && <p className="muted">No requests.</p>}
-        {list.kind === "ready" && list.rows.length > 0 && (
-          <ul className="listing-list" aria-label="Requests">
-            {list.rows.map((row) => (
-              <li key={row.id} className="listing-item" data-testid="verification-row">
-                <p className="account-text">{row.business_name}</p>
-                <p className="muted account-text">
-                  {[row.agency_name ?? "Account removed", row.account_state === "suspended" ? "Suspended" : null, `Sent ${formatDate(row.submitted_at)}`].filter(Boolean).join(" · ")}
-                </p>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  aria-label={`Review ${row.business_name}`}
-                  onClick={() => {
-                    resetAnnouncement();
-                    setNotice("");
-                    setSelected(row);
-                  }}
-                >
-                  Review
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {list.kind === "ready" && list.next && (
-          <button type="button" className="secondary-button" onClick={() => void read(status, list.next, list.rows)}>
-            Load more
-          </button>
-        )}
-      </section>
-      {selected && (
-        <Review
-          key={selected.id}
-          row={selected}
-          onSessionGone={sessionGone}
-          onStart={() => {
-            resetAnnouncement();
-            setNotice("");
-          }}
-          onNotice={showNotice}
-          onDone={(message) => {
-            announce(message);
-            reload(status);
-          }}
-          onChanged={() => {
-            showNotice(CHANGED);
-            reload(status);
-          }}
-        />
-      )}
-    </>
+      </div>
+    </div>
   );
 }
 

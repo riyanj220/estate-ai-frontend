@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback } from "react";
 import type { components } from "@/api/schema";
+import { ErrorCard, LoadingSkeleton } from "@/components/ui/state-blocks";
 import { getApi } from "@/lib/http/api";
 import { STATUS_LABELS, useAdminRead } from "./moderation-shared";
 
@@ -13,27 +14,20 @@ export function Dashboard() {
   const send = useCallback(async (signal: AbortSignal) => (await getApi()).GET("/api/v1/admin/dashboard", { cache: "no-store", signal }), []);
   const { data, failure, reload } = useAdminRead<Counts>(send, "/admin");
   return (
-    <section aria-labelledby="overview-title">
-      <h2 id="overview-title" className="section-title">
+    <section aria-labelledby="overview-title" className="space-y-6">
+      <h2 id="overview-title" className="section-title mb-0">
         Platform overview
       </h2>
-      {failure && (
-        <div role="alert">
-          <p>{failure}</p>
-          <button type="button" className="secondary-button" onClick={() => void reload()}>
-            Try again
-          </button>
-        </div>
-      )}
-      {!data && !failure && <p className="muted">Loading counts…</p>}
+      {failure && <ErrorCard title="Overview unavailable" message={failure} onRetry={() => void reload()} />}
+      {!data && !failure && <LoadingSkeleton label="Loading counts…" variant="metrics" />}
       {data && (
-        <div data-testid="dashboard">
+        <div data-testid="dashboard" className="grid gap-6 lg:grid-cols-2">
           <Block title="Totals">
             <Count label="Individual accounts" value={data.individual_accounts} href="/admin/accounts" />
             <Count label="Agency accounts" value={data.agency_accounts} href="/admin/accounts" />
             <Count label="Published listings" value={data.published_listings} href="/admin/listings" />
           </Block>
-          <Block title="Needs attention">
+          <Block title="Needs attention" highlight>
             <Count label="Pending verification requests" value={data.pending_verifications} href="/admin/verification" />
             <Count label="Unresolved reports" value={data.unresolved_reports} href="/admin/reports" />
           </Block>
@@ -53,28 +47,28 @@ export function Dashboard() {
   );
 }
 
-function Block({ title, children }: { title: string; children: React.ReactNode }) {
+function Block({ title, highlight = false, children }: { title: string; highlight?: boolean; children: React.ReactNode }) {
   return (
-    <section className="card" aria-label={title} style={{ marginBottom: "var(--space)" }}>
-      <h3 className="section-title">{title}</h3>
-      <dl className="account-details">{children}</dl>
+    <section className={`card ${highlight ? "border-accent/25 bg-accent-soft/25" : ""}`} aria-label={title}>
+      <h3 className="section-title mb-4">{title}</h3>
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10.5rem),1fr))] gap-3">{children}</dl>
     </section>
   );
 }
 
 function Count({ label, value, href }: { label: string; value: number; href?: string }) {
   return (
-    <>
-      <dt>{label}</dt>
-      <dd data-testid={`count-${label.toLowerCase().replaceAll(" ", "-")}`}>
+    <div className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-4">
+      <dt className="text-[0.8125rem] font-medium text-muted">{label}</dt>
+      <dd className="mt-2 font-serif text-[2rem] leading-none font-semibold text-accent" data-testid={`count-${label.toLowerCase().replaceAll(" ", "-")}`}>
         {href ? (
-          <Link href={href} className="text-link" aria-label={`${value} ${label.toLowerCase()}`}>
+          <Link href={href} className="text-link inline-flex items-baseline gap-2 no-underline hover:underline" aria-label={`${value} ${label.toLowerCase()}`}>
             {value}
           </Link>
         ) : (
           value
         )}
       </dd>
-    </>
+    </div>
   );
 }

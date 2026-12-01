@@ -518,7 +518,7 @@ export function ImagesSection({
   const noRevision = revision === null;
   const last = protectLast && count === 1;
   return (
-    <section className="card" aria-labelledby="draft-images-title" data-testid="images-section" style={{ marginBottom: "var(--space)" }}>
+    <section className="card" aria-labelledby="draft-images-title" data-testid="images-section">
       <h2 id="draft-images-title" className="section-title">
         Images
       </h2>

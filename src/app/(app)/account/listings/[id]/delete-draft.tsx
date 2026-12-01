@@ -252,8 +252,8 @@ export function DeleteDraft({
     ) : null;
   }
   return (
-    <section className="card" aria-labelledby="delete-draft-title" style={{ marginBottom: "var(--space)" }}>
-      <h2 id="delete-draft-title" className="section-title">
+    <section className="card border-[#f2c2be]" aria-labelledby="delete-draft-title">
+      <h2 id="delete-draft-title" className="section-title text-error">
         Delete this draft
       </h2>
       <p className="muted">{DELETE_DRAFT_TEXT}</p>
@@ -268,7 +268,7 @@ export function DeleteDraft({
           {pageNote.text}
         </p>
       )}
-      <button ref={trigger} type="button" className="secondary-button" aria-disabled={blocked || working ? true : undefined} onClick={ask} data-testid="delete-draft">
+      <button ref={trigger} type="button" className="secondary-button border-[#f2c2be] text-error hover:bg-[#fce8e6]" aria-disabled={blocked || working ? true : undefined} onClick={ask} data-testid="delete-draft">
         {DELETE_DRAFT_LABEL}
       </button>
       <dialog

@@ -143,26 +143,38 @@ export function ProfileLoadState({
 }) {
   if (load.kind === "loading") {
     return (
-      <p role="status" className="muted" data-testid="profile-loading">
-        Loading {determiner} {noun}…
-      </p>
+      <div role="status" className="card space-y-4" data-testid="profile-loading">
+        <div className="flex items-center gap-2.5 text-[0.875rem] font-medium text-muted">
+          <span className="spinner" aria-hidden="true" />
+          <span>
+            Loading {determiner} {noun}…
+          </span>
+        </div>
+        <div aria-hidden="true" className="space-y-2.5 pt-1">
+          <div className="h-4 w-2/3 animate-pulse rounded-md bg-sand" />
+          <div className="h-4 w-full animate-pulse rounded-md bg-sand" />
+          <div className="h-4 w-5/6 animate-pulse rounded-md bg-sand" />
+        </div>
+      </div>
     );
   }
   if (load.kind !== "error") return null;
   return (
-    <section className="card" aria-labelledby={titleId}>
+    <section className="card border-[#f2c2be] bg-[#fffcfb]" aria-labelledby={titleId}>
       <h2 id={titleId} className="section-title">
         We could not load {determiner} {noun}
       </h2>
       <p className="muted" data-testid="load-error-message">
         {load.message ?? "Check your connection and try again."}
       </p>
-      <p role="status" className={load.retrying ? "muted" : "sr-only"}>
-        {load.retrying ? "Retrying…" : ""}
-      </p>
-      <button type="button" className="primary-button" aria-disabled={load.retrying ? true : undefined} onClick={onRetry}>
-        Retry
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className="primary-button" aria-disabled={load.retrying ? true : undefined} onClick={onRetry}>
+          {load.retrying ? "Retrying…" : "Retry"}
+        </button>
+        <p role="status" className={load.retrying ? "text-[0.875rem] font-medium text-muted" : "sr-only"}>
+          {load.retrying ? "Retrying…" : ""}
+        </p>
+      </div>
     </section>
   );
 }

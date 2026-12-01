@@ -77,10 +77,13 @@ export function ReviewClient({ id, admin, ai }: { id: string; admin: boolean; ai
   const registry = useRegistry(signInPath);
   const back = isListingId(id) ? `${LISTINGS_PATH}/${id}` : LISTINGS_PATH;
   return (
-    <>
-      <h1 id={HEADING_ID} tabIndex={-1} className="page-title">
-        Review your listing
-      </h1>
+    <div className="app-wide">
+      <header className="mb-6 border-b border-line pb-5">
+        <p className="eyebrow mb-2">Draft check</p>
+        <h1 id={HEADING_ID} tabIndex={-1} className="page-title mb-0">
+          Review your listing
+        </h1>
+      </header>
       {load.kind !== "ready" ? (
         <ProfileLoadState load={load} onRetry={retry} noun="draft" />
       ) : !load.profile.draft ? (
@@ -92,8 +95,11 @@ export function ReviewClient({ id, admin, ai }: { id: string; admin: boolean; ai
           {NOT_A_DRAFT_REVIEW}
         </p>
       ) : registry.status !== "ready" ? (
-        <div className="card">
-          <p role="status">{registry.status === "loading" ? "Loading the fields…" : "The fields could not be loaded."}</p>
+        <div className="card space-y-3">
+          <div className="flex items-center gap-2.5 text-[0.875rem] font-medium text-muted">
+            {registry.status === "loading" && <span className="spinner" aria-hidden="true" />}
+            <p role="status">{registry.status === "loading" ? "Loading the fields…" : "The fields could not be loaded."}</p>
+          </div>
           {registry.status === "error" && (
             <button type="button" className="secondary-button" onClick={registry.retry}>
               Retry
@@ -103,19 +109,17 @@ export function ReviewClient({ id, admin, ai }: { id: string; admin: boolean; ai
       ) : (
         <Review initial={load.profile.draft} registry={registry.registry} ai={ai} signInPath={signInPath} onSessionGone={sessionGone} />
       )}
-      <p>
-        <Link href={back} className="text-link">
+      <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4">
+        <Link href={back} className="text-link font-medium">
           Back to the draft to edit or publish
         </Link>
-      </p>
-      {ai && isListingId(id) && (
-        <p>
-          <Link href={`${back}/assistant`} className="text-link">
+        {ai && isListingId(id) && (
+          <Link href={`${back}/assistant`} className="text-link font-medium">
             Back to the AI assistant
           </Link>
-        </p>
-      )}
-    </>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -301,31 +305,33 @@ function Review({
       <p ref={status} tabIndex={-1} role="status" className={message ? "notice" : "sr-only"} data-testid="review-status">
         {message}
       </p>
-      <section className="card" aria-labelledby="review-values" style={{ marginBottom: "var(--space)" }}>
-        <h2 id="review-values" className="section-title">
+      <section className="card mb-6" aria-labelledby="review-values">
+        <h2 id="review-values" className="section-title mb-3">
           Your details
         </h2>
-        <ul className="chat-list">
+        <ul className="chat-list divide-y divide-line gap-0">
           {reviewFields(listing, registry, unconfirmed).map((field) => {
             const value = reviewValue(listing, field, names);
             const name = reviewName(field, category);
             const pending = value !== null && unconfirmed.includes(field);
             const needed = SENSITIVE_FIELDS.includes(field) || registry.field(field)?.identity === true;
             return (
-              <li key={field} data-testid={`review-${field}`}>
-                <p className="chat-text">
-                  <strong>{name}: </strong>
-                  {value ?? "Missing"}
-                </p>
-                <p className="muted">
-                  {value === null
-                    ? "Add it in the draft."
-                    : pending
-                      ? `Filled in by the assistant, not confirmed.${needed ? " Needed before publishing." : ""}`
-                      : "Confirmed"}
-                </p>
+              <li key={field} className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-1" data-testid={`review-${field}`}>
+                <div className="min-w-0 flex-1">
+                  <p className="chat-text">
+                    <strong>{name}: </strong>
+                    {value ?? "Missing"}
+                  </p>
+                  <p className="mt-0.5 text-[0.875rem] text-muted">
+                    {value === null
+                      ? "Add it in the draft."
+                      : pending
+                        ? `Filled in by the assistant, not confirmed.${needed ? " Needed before publishing." : ""}`
+                        : "Confirmed"}
+                  </p>
+                </div>
                 {pending && (
-                  <button type="button" className="secondary-button" aria-disabled={busy ? true : undefined} onClick={() => void confirm(field)}>
+                  <button type="button" className="secondary-button shrink-0" aria-disabled={busy ? true : undefined} onClick={() => void confirm(field)}>
                     Confirm {name.toLowerCase()}
                   </button>
                 )}
@@ -334,8 +340,8 @@ function Review({
           })}
         </ul>
       </section>
-      <section className="card" aria-labelledby="review-description" style={{ marginBottom: "var(--space)" }} aria-busy={busy === "write"}>
-        <h2 id="review-description" className="section-title">
+      <section className="card" aria-labelledby="review-description" aria-busy={busy === "write"}>
+        <h2 id="review-description" className="section-title mb-3">
           Description
         </h2>
         <div className="field">
@@ -354,32 +360,35 @@ function Review({
           />
         </div>
         {saved && unconfirmed.includes("description") && !dirty && (
-          <>
-            <p className="muted" data-testid="review-description-unconfirmed">
-              Written by the assistant, not confirmed.
-            </p>
+          <p className="mb-3 text-[0.875rem] font-medium text-[#6b4a0f]" data-testid="review-description-unconfirmed">
+            Written by the assistant, not confirmed.
+          </p>
+        )}
+        <div className="flex flex-wrap gap-3">
+          {saved && unconfirmed.includes("description") && !dirty && (
             <button type="button" className="secondary-button" aria-disabled={busy ? true : undefined} onClick={() => void confirm("description")}>
               Keep this description
             </button>
-          </>
-        )}
-        {dirty && (
-          <button type="button" className="primary-button" aria-disabled={busy ? true : undefined} onClick={() => void save()}>
-            Save description
-          </button>
-        )}
-        {ai && !dirty && (
-          <button type="button" className="secondary-button" aria-disabled={busy ? true : undefined} onClick={() => withNotice(() => void write(askReplace))}>
-            {askReplace ? "Replace my description" : "Write it with AI"}
-          </button>
-        )}
-        <p role="status" className="muted">
+          )}
+          {dirty && (
+            <button type="button" className="primary-button" aria-disabled={busy ? true : undefined} onClick={() => void save()}>
+              Save description
+            </button>
+          )}
+          {ai && !dirty && (
+            <button type="button" className="secondary-button" aria-disabled={busy ? true : undefined} onClick={() => withNotice(() => void write(askReplace))}>
+              {askReplace ? "Replace my description" : "Write it with AI"}
+            </button>
+          )}
+        </div>
+        <p role="status" className={busy === "write" ? "mt-3 flex items-center gap-2 text-[0.875rem] text-muted" : "sr-only"}>
+          {busy === "write" && <span className="spinner" aria-hidden="true" />}
           {busy === "write" ? "Writing the description…" : ""}
         </p>
         {claims.length > 0 && (
-          <div data-testid="review-claims">
-            <p>What each sentence is based on:</p>
-            <ul>
+          <div className="mt-4 rounded-xl border border-line bg-bg/60 p-4" data-testid="review-claims">
+            <p className="mb-1.5 font-semibold text-text">What each sentence is based on:</p>
+            <ul className="list-disc space-y-1 pl-5 text-[0.9375rem] text-muted">
               {claims.map((claim, index) => (
                 <li key={index} className="chat-text">
                   {claim.text} ({claim.fields.map((field) => reviewName(field, category)).join(", ")})
@@ -389,7 +398,7 @@ function Review({
           </div>
         )}
         {leftOut.length > 0 && (
-          <p className="muted" data-testid="review-left-out">
+          <p className="mt-3 text-[0.875rem] text-muted" data-testid="review-left-out">
             Not used because they are not confirmed: {leftOut.map((field) => detailLabel(field)).join(", ")}.
           </p>
         )}

@@ -51,19 +51,41 @@ export default async function DashboardPage() {
               <AgencySection />
             </div>
           ) : (
-            <ul className="grid gap-4 sm:grid-cols-2">
-              {[
-                { href: `${LISTINGS_PATH}/new`, title: "List a property", text: "Fill in the details yourself, or let the assistant help you." },
-                { href: "/listings", title: "Find a property", text: "Search by words, voice or filters, and save what you like." },
-              ].map((step) => (
-                <li key={step.href}>
-                  <Link href={step.href} className="card block h-full transition-[translate] duration-150 hover:-translate-y-0.5">
-                    <strong className="block font-serif text-[1.25rem] text-accent">{step.title} →</strong>
-                    <span className="mt-2 block text-[0.9375rem] text-muted">{step.text}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="grid min-w-0 gap-6">
+              <ul className="grid list-none gap-4 p-0 sm:grid-cols-2">
+                {[
+                  { href: `${LISTINGS_PATH}/new`, title: "List a property", text: "Fill in the details yourself, or let the assistant help you." },
+                  { href: "/listings", title: "Find a property", text: "Search by words, voice or filters, and save what you like." },
+                ].map((step) => (
+                  <li key={step.href}>
+                    <Link href={step.href} className="card block h-full no-underline transition-[translate,box-shadow,border-color] duration-150 hover:-translate-y-0.5 hover:border-accent/35">
+                      <strong className="block font-serif text-[1.25rem] text-accent">{step.title} →</strong>
+                      <span className="mt-2 block text-[0.9375rem] text-muted">{step.text}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <section className="card" aria-labelledby="shortcuts-title">
+                <h2 id="shortcuts-title" className="section-title mb-3">
+                  Quick shortcuts
+                </h2>
+                <ul className="grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-2">
+                  {[
+                    { href: LISTINGS_PATH, label: "My listings", hint: "Manage drafts and active properties" },
+                    { href: "/account/favourites", label: "Favourites", hint: "Review saved properties" },
+                    { href: "/messages", label: "Messages", hint: "Read and reply to inquiries" },
+                    { href: "/account/profile", label: "Profile & support", hint: "Update details or contact support" },
+                  ].map((item) => (
+                    <li key={item.href}>
+                      <Link href={item.href} className="flex flex-col rounded-xl border border-line bg-bg/60 px-4 py-3 no-underline transition-colors hover:border-accent/35 hover:bg-accent-soft/50">
+                        <span className="font-semibold text-accent">{item.label}</span>
+                        <span className="text-[0.8125rem] text-muted">{item.hint}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
           )}
           <aside className="lg:sticky lg:top-24">
             <AllowanceCard />

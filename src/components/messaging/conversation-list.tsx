@@ -62,47 +62,70 @@ export function ConversationList() {
 
   return (
     <>
-      <Heading id={HEADING_ID} tabIndex={-1} className="border-b border-line px-5 py-4 font-serif text-[1.5rem] font-semibold">
-        Messages
-      </Heading>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex items-center justify-between border-b border-line bg-surface px-5 py-4">
+        <Heading id={HEADING_ID} tabIndex={-1} className="font-serif text-[1.375rem] leading-tight font-semibold">
+          Messages
+        </Heading>
+        {rows.length > 0 && (
+          <span className="rounded-full bg-sand px-2.5 py-0.5 text-[0.75rem] font-semibold text-muted">{rows.length}</span>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
         {state.kind === "forbidden" && (
-          <p className="p-5" data-testid="inbox-forbidden">
+          <p className="p-4 text-[0.9375rem] text-muted" data-testid="inbox-forbidden">
             Messages are not available for this account.
           </p>
         )}
         <ProfileLoadState load={state} onRetry={retry} noun="messages" />
         {first && rows.length === 0 && (
-          <p className="p-5 text-muted" data-testid="inbox-empty">
-            You have no conversations yet.{" "}
-            <Link href={BROWSE_PATH} className="text-link">
-              Browse listings
-            </Link>
-          </p>
+          <div className="m-2 rounded-2xl border border-line bg-surface p-6 text-center" data-testid="inbox-empty">
+            <p className="font-medium text-text">You have no conversations yet.</p>
+            <p className="mt-2">
+              <Link href={BROWSE_PATH} className="text-link font-semibold">
+                Browse listings
+              </Link>
+            </p>
+          </div>
         )}
         {rows.length > 0 && (
-          <ul className="list-none p-2" data-testid="inbox">
+          <ul className="grid list-none gap-1 p-0" data-testid="inbox">
             {rows.map((row) => {
               const name = row.counterpart_name ?? "Deleted user";
               const open = pathname === conversationPath(row.id);
               return (
-                <li key={row.id} className={`relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-2xl p-3 ${open ? "bg-accent text-white" : "hover:bg-accent-soft"}`}>
-                  <span aria-hidden="true" className={`flex size-11 items-center justify-center rounded-full font-serif text-[1.125rem] font-semibold uppercase ${open ? "bg-white/20" : "bg-accent-soft text-accent"}`}>
+                <li
+                  key={row.id}
+                  className={`relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-3 py-3 transition-colors ${
+                    open ? "bg-accent text-white shadow-xs" : "hover:bg-surface"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-10 items-center justify-center rounded-full font-serif text-[1rem] font-semibold uppercase ${
+                      open ? "bg-white/20 text-white" : "bg-accent-soft text-accent"
+                    }`}
+                  >
                     {name.slice(0, 1)}
                   </span>
                   <div className="min-w-0">
-                    <h2 className="truncate text-[0.9375rem] font-semibold">
-                      <Link href={conversationPath(row.id)} aria-current={open ? "page" : undefined} className="after:absolute after:inset-0">
+                    <h2 className="truncate text-[0.9375rem] font-semibold leading-snug">
+                      <Link href={conversationPath(row.id)} aria-current={open ? "page" : undefined} className="after:absolute after:inset-0 focus-visible:outline-none">
                         {listingHeading(row)}
                       </Link>
                     </h2>
-                    <p className={`truncate text-[0.8125rem] ${open ? "text-white/85" : "text-muted"}`}>
+                    <p className={`mt-0.5 truncate text-[0.8125rem] ${open ? "text-white/85" : "text-muted"}`}>
                       With {name} · <time dateTime={row.last_message_at}>{activeAt.format(new Date(row.last_message_at))}</time>
                     </p>
                   </div>
                   {row.unread_count > 0 && (
                     <p>
-                      <strong className="rounded-full bg-accent px-2 py-0.5 text-[0.75rem] whitespace-nowrap text-white">{row.unread_count} unread</strong>
+                      <strong
+                        className={`rounded-full px-2 py-0.5 text-[0.75rem] whitespace-nowrap ${
+                          open ? "bg-white text-accent" : "bg-accent text-white"
+                        }`}
+                      >
+                        {row.unread_count} unread
+                      </strong>
                     </p>
                   )}
                 </li>
@@ -112,12 +135,12 @@ export function ConversationList() {
         )}
         {next && (
           <p className="p-3 text-center">
-            <button type="button" className="secondary-button" aria-disabled={busy ? true : undefined} onClick={() => void more()}>
+            <button type="button" className="secondary-button min-h-10 text-[0.875rem]" aria-disabled={busy ? true : undefined} onClick={() => void more()}>
               {busy ? "Loading…" : "Load more"}
             </button>
           </p>
         )}
-        <p role="status" className={notice ? "muted px-5" : "sr-only"}>
+        <p role="status" className={notice ? "muted px-4 py-2 text-[0.875rem]" : "sr-only"}>
           {notice}
         </p>
       </div>

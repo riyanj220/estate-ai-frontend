@@ -31,7 +31,7 @@ export function Composer({
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <div className="flex items-end gap-2">
+      <div className="flex items-end gap-2.5">
         <textarea
           id={id}
           ref={box}
@@ -42,7 +42,7 @@ export function Composer({
           placeholder="Type a message…"
           aria-describedby={`${id}-hint ${id}-problem`}
           aria-invalid={problem ? true : undefined}
-          className="field-sizing-content max-h-40 min-h-12 w-full resize-none rounded-3xl border border-border bg-surface px-5 py-3 placeholder:text-muted aria-invalid:border-error"
+          className="field-sizing-content max-h-40 min-h-12 w-full resize-none rounded-2xl border border-border bg-surface px-4 py-2.5 text-[0.9375rem] placeholder:text-muted focus:border-accent aria-invalid:border-error"
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
@@ -54,10 +54,10 @@ export function Composer({
           {busy ? busyLabel : "Send"}
         </button>
       </div>
-      <p id={`${id}-hint`} className="mt-1 px-2 text-[0.75rem] text-muted">
+      <p id={`${id}-hint`} className="mt-1.5 px-1 text-[0.75rem] text-muted">
         {hint}
       </p>
-      <p id={`${id}-problem`} role="alert" className="field-error px-2 empty:mb-0">
+      <p id={`${id}-problem`} role="alert" className="field-error mt-1 px-1 empty:mb-0">
         {problem}
       </p>
     </form>

@@ -75,44 +75,46 @@ export function UsageSection({ saved, announce }: { saved: Partial<Record<Accoun
   }
 
   return (
-    <section aria-labelledby={HEADING_ID}>
-      <h2 id={HEADING_ID} tabIndex={-1} className="section-title">
+    <section aria-labelledby={HEADING_ID} className="card space-y-4">
+      <h2 id={HEADING_ID} tabIndex={-1} className="section-title mb-0">
         Usage this month
       </h2>
       {load.kind === "forbidden" ? (
-        <p className="card">{NOT_AVAILABLE}</p>
+        <p className="text-muted">{NOT_AVAILABLE}</p>
       ) : load.kind !== "ready" ? (
         <ProfileLoadState load={load} onRetry={retry} noun="usage list" determiner="the" titleId="usage-error-title" />
       ) : (
         <>
-          <p className="muted">
+          <p className="muted mb-0 text-[0.9375rem]">
             From {formatDate(load.profile.periodStart)}. Resets on {formatDate(load.profile.resetsAt)}.
           </p>
           {list.items.length === 0 ? (
-            <p className="card" data-testid="usage-empty">
+            <p className="rounded-xl bg-sand px-4 py-8 text-center text-muted" data-testid="usage-empty">
               No account has used a publication this month.
             </p>
           ) : (
-            <table className="usage-table" aria-labelledby={HEADING_ID}>
-              <thead>
-                <tr>
-                  <th scope="col">Email</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Used / limit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.items.map((item) => (
-                  <tr key={item.account_id} id={rowId(item.account_id)} tabIndex={-1}>
-                    <td>{item.email}</td>
-                    <td>{TYPE_LABELS[item.account_type] ?? item.account_type}</td>
-                    <td>
-                      {item.used} / {saved[item.account_type] ?? item.limit}
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="usage-table mb-0" aria-labelledby={HEADING_ID}>
+                <thead>
+                  <tr>
+                    <th scope="col">Email</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Used / limit</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {list.items.map((item) => (
+                    <tr key={item.account_id} id={rowId(item.account_id)} tabIndex={-1}>
+                      <td>{item.email}</td>
+                      <td>{TYPE_LABELS[item.account_type] ?? item.account_type}</td>
+                      <td className="font-semibold">
+                        {item.used} / {saved[item.account_type] ?? item.limit}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           {moreError && (
             <p role="alert" className="state-note">

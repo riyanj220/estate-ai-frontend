@@ -1465,9 +1465,17 @@ export function DraftEditor({
           </p>
         )}
         {status === "loading" && (
-          <p className="muted" data-testid="draft-form-loading">
-            Loading the form…
-          </p>
+          <div role="status" className="space-y-3 py-2" data-testid="draft-form-loading">
+            <div className="flex items-center gap-2.5 text-[0.875rem] font-medium text-muted">
+              <span className="spinner" aria-hidden="true" />
+              <span>Loading the form…</span>
+            </div>
+            <div aria-hidden="true" className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="h-11 animate-pulse rounded-lg bg-sand md:col-span-2" />
+              <div className="h-11 animate-pulse rounded-lg bg-sand" />
+              <div className="h-11 animate-pulse rounded-lg bg-sand" />
+            </div>
+          </div>
         )}
         {status === "error" && (
           <div data-testid="registry-error">

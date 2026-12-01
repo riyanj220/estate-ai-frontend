@@ -6,8 +6,6 @@ import { NOT_SET, areaSummary, summaryOf } from "@/lib/listing/listing-labels";
 import { BROWSE_PATH, publishedText, type PublicCard } from "@/lib/listing/public-listings";
 
 const COVER = "block aspect-4/3 w-full rounded-none object-cover";
-// Every part of a card has a fixed height, so the same facts sit level across a row.
-const DETAIL = "min-h-[1.4em] text-[0.8125rem] leading-[1.4] text-muted";
 
 /** One public Listing as a card (browse and favourites). `children` are the card's actions. */
 export function ListingCard({ card, children, testId = "browse-card" }: { card: PublicCard; children?: React.ReactNode; testId?: string }) {
@@ -20,39 +18,48 @@ export function ListingCard({ card, children, testId = "browse-card" }: { card: 
   const price = priceParts(fields);
   return (
     <li className="card relative cursor-pointer" data-testid={testId}>
-      <div className="relative order-0 mx-0 mt-0 mb-4">
+      <div className="relative overflow-hidden bg-sand">
         {coverUrl ? (
           <RetryImage url={coverUrl} alt={`Cover image of ${title}`} label={`the cover of ${title}`} className={`image-thumb ${COVER}`} failedClassName={`image-thumb image-failed ${COVER}`} />
         ) : (
-          <div className={`image-thumb flex items-center justify-center bg-sand text-muted ${COVER}`}>No image</div>
+          <div className={`image-thumb flex items-center justify-center bg-sand text-[0.875rem] font-medium text-muted ${COVER}`}>No image</div>
         )}
         {(fields.purpose === "sale" || fields.purpose === "rent") && (
-          <span className="absolute top-3.5 left-3.5 rounded-full bg-white/94 px-3 py-1 text-[0.75rem] font-bold" aria-hidden="true">
+          <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[0.75rem] font-bold text-accent shadow-xs" aria-hidden="true">
             For {fields.purpose}
           </span>
         )}
       </div>
-      <h2 className="order-2 mt-2 mb-1 line-clamp-2 h-12 text-[1rem] leading-6 font-semibold text-wrap">
-        <Link href={`${BROWSE_PATH}/${listing.id}`} // Stretched over the whole card, so a click anywhere opens the listing; other controls sit above it.
-          className="text-link text-text no-underline after:absolute after:inset-0 hover:underline focus-visible:-outline-offset-2">
-          {title}
-        </Link>
-      </h2>
-      <p className="order-1 min-h-13 font-serif text-[1.3125rem] leading-[1.3] font-semibold text-accent">
-        {price.amount} <span className="block font-sans text-[0.8125rem] font-medium text-muted">{price.basis}</span>
-      </p>
-      <p className={DETAIL}>{summaryOf(fields)}</p>
-      {/* Always present, empty or not, so the cards of a row line up. */}
-      <p className={`mt-1 ${DETAIL}`}>{area !== NOT_SET ? area : ""}</p>
-      <p className="order-4 mt-3.5 min-h-9 border-t border-line pt-3.5 text-[0.875rem] font-semibold">{rooms}</p>
-      <p className="order-3 min-h-[1.4rem] truncate text-[0.875rem] leading-[1.4rem] text-muted">{place}</p>
-      {card.advertiser && <AdvertiserLine advertiser={card.advertiser} testId="browse-advertiser" />}
-      {publishedOn && (
-        <p className="hint">
-          Published <time dateTime={publishedOn}>{publishedText(publishedOn)}</time>
+      <div className="flex flex-1 flex-col px-5 pt-4 pb-5">
+        <p className="font-serif text-[1.3125rem] leading-tight font-semibold text-accent">
+          {price.amount}{" "}
+          {price.basis && <span className="font-sans text-[0.8125rem] font-medium text-muted">{price.basis}</span>}
         </p>
-      )}
-      {children}
+        <h2 className="mt-2 line-clamp-2 min-h-[2.75rem] text-[1.0625rem] leading-[1.35] font-semibold text-text">
+          <Link
+            href={`${BROWSE_PATH}/${listing.id}`} // Stretched over the whole card, so a click anywhere opens the listing; other controls sit above it.
+            className="text-link text-text no-underline after:absolute after:inset-0 hover:underline focus-visible:-outline-offset-2"
+          >
+            {title}
+          </Link>
+        </h2>
+        <p className="mt-1 min-h-[1.25rem] truncate text-[0.875rem] text-muted">{place}</p>
+        <div className="mt-3 grid gap-1 border-y border-line py-2.5 text-[0.8125rem]">
+          <p className="text-muted">{summaryOf(fields)}</p>
+          <p className="min-h-[1.25rem] font-medium text-text">
+            {[area !== NOT_SET ? area : "", rooms].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        <div className="mt-auto pt-3 space-y-1.5">
+          {card.advertiser && <AdvertiserLine advertiser={card.advertiser} testId="browse-advertiser" />}
+          {publishedOn && (
+            <p className="hint mb-0 text-[0.8125rem]">
+              Published <time dateTime={publishedOn}>{publishedText(publishedOn)}</time>
+            </p>
+          )}
+          {children && <div className="pt-1">{children}</div>}
+        </div>
+      </div>
     </li>
   );
 }

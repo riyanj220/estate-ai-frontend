@@ -10,10 +10,17 @@ export default async function AdminDashboardPage() {
   const result = await requireAdmin();
   if (result.kind === "unavailable") return null; // the layout shows the unavailable state
   return (
-    <>
-      <h1 className="page-title">Administration</h1>
-      <p data-testid="admin-state">Administrator account state: {STATE_LABELS[result.admin.state] ?? result.admin.state}</p>
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div>
+          <p className="eyebrow mb-2">Platform operations</p>
+          <h1 className="page-title mb-0">Administration</h1>
+        </div>
+        <p className="rounded-full border border-accent/20 bg-accent-soft px-3.5 py-1 text-[0.8125rem] font-semibold text-accent" data-testid="admin-state">
+          Administrator account state: {STATE_LABELS[result.admin.state] ?? result.admin.state}
+        </p>
+      </header>
       <Dashboard />
-    </>
+    </div>
   );
 }

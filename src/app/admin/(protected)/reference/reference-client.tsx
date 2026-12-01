@@ -40,55 +40,62 @@ export function ReferenceData() {
   const failure = cities.failure || amenities.failure || fixed.failure;
 
   return (
-    <>
-      <h1 className="page-title">Reference data</h1>
-      <p className="muted">Items are never deleted. A deactivated item is no longer offered, and listings that use it keep it.</p>
-      <p role="status" aria-live="polite" className={notice ? "state-note" : "sr-only"} data-testid="reference-notice">
+    <div className="space-y-6">
+      <header className="border-b border-line pb-5">
+        <p className="eyebrow mb-2">Configuration</p>
+        <h1 className="page-title mb-2">Reference data</h1>
+        <p className="muted mb-0">Items are never deleted. A deactivated item is no longer offered, and listings that use it keep it.</p>
+      </header>
+      <p role="status" aria-live="polite" className={notice ? "rounded-xl bg-accent-soft p-4 font-semibold text-accent" : "sr-only"} data-testid="reference-notice">
         {notice}
       </p>
-      {failure && <p role="alert">{failure}</p>}
+      {failure && <p role="alert" className="notice">{failure}</p>}
 
-      <section className="card" aria-labelledby="cities-title" style={{ marginBottom: "var(--space)" }}>
-        <h2 id="cities-title" className="section-title">
-          Cities
-        </h2>
-        <ul aria-label="Cities">
-          {cities.data?.items.map((city: City) => (
-            <Item
-              key={city.id}
-              name={city.name}
-              active={city.is_active}
-              rename={(name) => save(async (csrf, signal) => (await getApi()).PATCH("/api/v1/admin/reference/cities/{city_id}", { params: { path: { city_id: city.id } }, body: { name }, ...options(csrf, signal) }), cities.reload)}
-              toggle={() => save(async (csrf, signal) => (await getApi()).PATCH("/api/v1/admin/reference/cities/{city_id}", { params: { path: { city_id: city.id } }, body: { is_active: !city.is_active }, ...options(csrf, signal) }), cities.reload)}
-            />
-          ))}
-        </ul>
-        <AddForm label="Add city" fields={[{ name: "name", label: "City name" }]} submit={(values, clear) => save(async (csrf, signal) => (await getApi()).POST("/api/v1/admin/reference/cities", { body: { name: values.name }, ...options(csrf, signal) }), () => { clear(); void cities.reload(); })} />
-      </section>
-
-      <section className="card" aria-labelledby="localities-title" style={{ marginBottom: "var(--space)" }}>
-        <h2 id="localities-title" className="section-title">
-          Areas and societies
-        </h2>
-        <div className="field">
-          <label htmlFor="reference-city">City</label>
-          <select id="reference-city" value={cityId} onChange={(event) => setCityId(event.target.value)}>
-            <option value="">Choose a city</option>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <section className="card space-y-4" aria-labelledby="cities-title">
+          <h2 id="cities-title" className="section-title mb-0">
+            Cities
+          </h2>
+          <ul aria-label="Cities" className="divide-y divide-line border-t border-line">
             {cities.data?.items.map((city: City) => (
-              <option key={city.id} value={city.id}>
-                {city.name}
-              </option>
+              <Item
+                key={city.id}
+                name={city.name}
+                active={city.is_active}
+                rename={(name) => save(async (csrf, signal) => (await getApi()).PATCH("/api/v1/admin/reference/cities/{city_id}", { params: { path: { city_id: city.id } }, body: { name }, ...options(csrf, signal) }), cities.reload)}
+                toggle={() => save(async (csrf, signal) => (await getApi()).PATCH("/api/v1/admin/reference/cities/{city_id}", { params: { path: { city_id: city.id } }, body: { is_active: !city.is_active }, ...options(csrf, signal) }), cities.reload)}
+              />
             ))}
-          </select>
-        </div>
-        {cityId && <Localities key={cityId} cityId={cityId} save={save} />}
-      </section>
+          </ul>
+          <div className="border-t border-line pt-4">
+            <AddForm label="Add city" fields={[{ name: "name", label: "City name" }]} submit={(values, clear) => save(async (csrf, signal) => (await getApi()).POST("/api/v1/admin/reference/cities", { body: { name: values.name }, ...options(csrf, signal) }), () => { clear(); void cities.reload(); })} />
+          </div>
+        </section>
 
-      <section className="card" aria-labelledby="amenities-title" style={{ marginBottom: "var(--space)" }}>
-        <h2 id="amenities-title" className="section-title">
+        <section className="card space-y-4" aria-labelledby="localities-title">
+          <h2 id="localities-title" className="section-title mb-0">
+            Areas and societies
+          </h2>
+          <div className="field mb-0">
+            <label htmlFor="reference-city">City</label>
+            <select id="reference-city" value={cityId} onChange={(event) => setCityId(event.target.value)}>
+              <option value="">Choose a city</option>
+              {cities.data?.items.map((city: City) => (
+                <option key={city.id} value={city.id}>
+                  {city.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          {cityId && <Localities key={cityId} cityId={cityId} save={save} />}
+        </section>
+      </div>
+
+      <section className="card space-y-4" aria-labelledby="amenities-title">
+        <h2 id="amenities-title" className="section-title mb-0">
           Amenities and nearby facilities
         </h2>
-        <ul aria-label="Amenities">
+        <ul aria-label="Amenities" className="divide-y divide-line border-t border-line">
           {amenities.data?.items.map((amenity: Amenity) => (
             <Item
               key={amenity.code}
@@ -100,24 +107,26 @@ export function ReferenceData() {
             />
           ))}
         </ul>
-        <AddForm
-          label="Add amenity"
-          fields={[
-            { name: "label", label: "Amenity name" },
-            { name: "code", label: "Code (lowercase_words, cannot change)" },
-            { name: "group", label: "Group (lowercase_words)" },
-            { name: "kind", label: "Kind", choices: AMENITY_KINDS },
-          ]}
-          submit={(values, clear) =>
-            save(
-              async (csrf, signal) => (await getApi()).POST("/api/v1/admin/reference/amenities", { body: { code: values.code, label: values.label, kind: values.kind, group: values.group }, ...options(csrf, signal) }),
-              () => {
-                clear();
-                void amenities.reload();
-              },
-            )
-          }
-        />
+        <div className="border-t border-line pt-4">
+          <AddForm
+            label="Add amenity"
+            fields={[
+              { name: "label", label: "Amenity name" },
+              { name: "code", label: "Code (lowercase_words, cannot change)" },
+              { name: "group", label: "Group (lowercase_words)" },
+              { name: "kind", label: "Kind", choices: AMENITY_KINDS },
+            ]}
+            submit={(values, clear) =>
+              save(
+                async (csrf, signal) => (await getApi()).POST("/api/v1/admin/reference/amenities", { body: { code: values.code, label: values.label, kind: values.kind, group: values.group }, ...options(csrf, signal) }),
+                () => {
+                  clear();
+                  void amenities.reload();
+                },
+              )
+            }
+          />
+        </div>
       </section>
 
       <section className="card" aria-labelledby="fixed-title">
@@ -126,7 +135,7 @@ export function ReferenceData() {
         </h2>
         <p className="muted">These cannot be edited.</p>
         {fixed.data && (
-          <dl className="account-details" data-testid="fixed-catalogue">
+          <dl className="account-details mb-0" data-testid="fixed-catalogue">
             <dt>Purposes</dt>
             <dd>{fixed.data.purposes.map(words).join(", ")}</dd>
             {fixed.data.categories.map((category) => (
@@ -140,7 +149,7 @@ export function ReferenceData() {
           </dl>
         )}
       </section>
-    </>
+    </div>
   );
 }
 
@@ -156,27 +165,29 @@ function Localities({ cityId, save }: { cityId: string; save: Save }) {
     <>
       {failure && <p role="alert">{failure}</p>}
       <p className="muted">The price model knows areas by name: a renamed area has no estimates until the model is retrained.</p>
-      <ul aria-label="Areas and societies">
+      <ul aria-label="Areas and societies" className="divide-y divide-line border-t border-line">
         {data?.items.map((row: Locality) => (
           <Item key={row.id} name={row.name} detail={words(row.kind)} active={row.is_active} rename={(name) => change(row.id, { name })} toggle={() => change(row.id, { is_active: !row.is_active })} />
         ))}
       </ul>
-      <AddForm
-        label="Add area"
-        fields={[
-          { name: "name", label: "Area name" },
-          { name: "kind", label: "Area kind", choices: ["area", "society"] },
-        ]}
-        submit={(values, clear) =>
-          save(
-            async (csrf, signal) => (await getApi()).POST("/api/v1/admin/reference/cities/{city_id}/localities", { params: { path: { city_id: cityId } }, body: { name: values.name, kind: values.kind }, ...options(csrf, signal) }),
-            () => {
-              clear();
-              void reload();
-            },
-          )
-        }
-      />
+      <div className="border-t border-line pt-4">
+        <AddForm
+          label="Add area"
+          fields={[
+            { name: "name", label: "Area name" },
+            { name: "kind", label: "Area kind", choices: ["area", "society"] },
+          ]}
+          submit={(values, clear) =>
+            save(
+              async (csrf, signal) => (await getApi()).POST("/api/v1/admin/reference/cities/{city_id}/localities", { params: { path: { city_id: cityId } }, body: { name: values.name, kind: values.kind }, ...options(csrf, signal) }),
+              () => {
+                clear();
+                void reload();
+              },
+            )
+          }
+        />
+      </div>
     </>
   );
 }
@@ -184,35 +195,35 @@ function Localities({ cityId, save }: { cityId: string; save: Save }) {
 function Item({ name, detail, active, rename, toggle }: { name: string; detail?: string; active: boolean; rename: (value: string) => void; toggle: () => void }) {
   const [editing, setEditing] = useState<string | null>(null);
   return (
-    <li className="account-text" style={{ marginBottom: "var(--space)" }}>
-      <span>
+    <li className="account-text flex flex-wrap items-center justify-between gap-3 py-3">
+      <span className={active ? "font-medium text-text" : "text-muted"}>
         {name}
         {detail ? ` (${detail})` : ""}
         {active ? "" : " - deactivated"}
       </span>
       {editing === null ? (
         <div className="image-actions">
-          <button type="button" className="secondary-button" aria-label={`Rename ${name}`} onClick={() => setEditing(name)}>
+          <button type="button" className="secondary-button min-h-9 px-3.5 py-1 text-[0.8125rem]" aria-label={`Rename ${name}`} onClick={() => setEditing(name)}>
             Rename
           </button>
-          <button type="button" className="secondary-button" aria-label={`${active ? "Deactivate" : "Reactivate"} ${name}`} onClick={toggle}>
+          <button type="button" className="secondary-button min-h-9 px-3.5 py-1 text-[0.8125rem]" aria-label={`${active ? "Deactivate" : "Reactivate"} ${name}`} onClick={toggle}>
             {active ? "Deactivate" : "Reactivate"}
           </button>
         </div>
       ) : (
         <form
-          className="image-actions"
+          className="image-actions items-center"
           onSubmit={(event) => {
             event.preventDefault();
             rename(editing.trim());
             setEditing(null);
           }}
         >
-          <input aria-label={`New name for ${name}`} type="text" maxLength={80} required value={editing} onChange={(event) => setEditing(event.target.value)} />
-          <button type="submit" className="primary-button">
+          <input aria-label={`New name for ${name}`} className="min-h-9 rounded-lg border border-border px-3 py-1 text-[0.875rem]" type="text" maxLength={80} required value={editing} onChange={(event) => setEditing(event.target.value)} />
+          <button type="submit" className="primary-button min-h-9 px-3.5 py-1 text-[0.8125rem]">
             Save
           </button>
-          <button type="button" className="secondary-button" onClick={() => setEditing(null)}>
+          <button type="button" className="secondary-button min-h-9 px-3.5 py-1 text-[0.8125rem]" onClick={() => setEditing(null)}>
             Cancel
           </button>
         </form>

@@ -59,14 +59,14 @@ export function FilterPanel({ path, schema, places, query, problems }: Props) {
               <Control key={filter.id} filter={filter} places={places} query={query} problems={problems} />
             ))}
           </div>
-          <p className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-6">
+          <div className="mt-6 flex flex-wrap items-center gap-4 border-t border-line pt-4">
             <button type="submit" className="primary-button">
               Apply filters
             </button>
-            <Link href={path} className="text-link">
+            <Link href={path} className="text-link font-medium">
               Clear all filters
             </Link>
-          </p>
+          </div>
         </details>
       </form>
       {chips.length > 0 && (
@@ -82,7 +82,7 @@ export function FilterPanel({ path, schema, places, query, problems }: Props) {
               </li>
             ))}
           </ul>
-          <Link href={path} className="text-link">
+          <Link href={path} className="text-link text-[0.875rem] font-semibold">
             Clear all
           </Link>
         </section>

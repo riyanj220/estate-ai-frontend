@@ -18,7 +18,6 @@ async function start(page: Page, request: APIRequestContext) {
   await page.goto("/account/listings/new");
   await page.getByRole("radio", { name: "Sale", exact: true }).check();
   await page.getByLabel("Category", { exact: true }).selectOption("house");
-  await page.getByLabel("Subtype", { exact: true }).selectOption("house");
   await page.getByRole("button", { name: "Create with AI" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(ID);

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ListingCard } from "@/components/listing/listing-card";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/state-blocks";
 import { getApi } from "@/lib/http/api";
 import { FAVOURITES_PATH, changeFavourite } from "@/lib/listing/favourites";
 import { withTimeout } from "@/lib/forms/forms";
@@ -107,11 +109,11 @@ export function FavouritesClient() {
   );
 
   return (
-    <>
-      <h1 id={HEADING_ID} tabIndex={-1} className="page-title">
-        Favourites
-      </h1>
-      <p role="status" className={message.text ? (message.error ? "state-note" : "muted") : "sr-only"} data-testid="favourites-status">
+    <div className="app-wide">
+      <PageHeader title="Favourites" eyebrow="Saved" headingId={HEADING_ID}>
+        Properties you saved while browsing.
+      </PageHeader>
+      <p role="status" className={message.text ? (message.error ? "state-note mb-4" : "muted") : "sr-only"} data-testid="favourites-status">
         {message.text}
       </p>
       {load.kind === "forbidden" && <p className="card">Favourites are not available for this account.</p>}
@@ -119,12 +121,21 @@ export function FavouritesClient() {
       {first && (
         <>
           {items.length === 0 && !cursor ? (
-            <p className="card" data-testid="favourites-empty">
-              You have no saved listings.{" "}
-              <Link href={BROWSE_PATH} className="text-link">
-                Browse listings
-              </Link>
-            </p>
+            <EmptyState
+              testId="favourites-empty"
+              title="You have no saved listings"
+              description="Save properties while browsing to compare and revisit them here."
+              icon={
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                  <path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z" />
+                </svg>
+              }
+              action={
+                <Link href={BROWSE_PATH} className="primary-button no-underline">
+                  Browse listings
+                </Link>
+              }
+            />
           ) : (
             <ul className="browse-grid" aria-label="Favourites">
               {items.map((item) =>
@@ -133,26 +144,30 @@ export function FavouritesClient() {
                     {removeButton(item.listingId, item.card.listing.fields.title ?? "Untitled listing")}
                   </ListingCard>
                 ) : (
-                  <li key={item.listingId} className="card" data-testid="favourite-unavailable">
-                    <h2 className="browse-title">No longer available</h2>
-                    {item.savedOn && (
-                      <p className="hint">
-                        Saved <time dateTime={item.savedOn}>{publishedText(item.savedOn)}</time>
-                      </p>
-                    )}
-                    {removeButton(item.listingId, "the unavailable listing")}
+                  <li key={item.listingId} className="card flex flex-col justify-between p-5" data-testid="favourite-unavailable">
+                    <div>
+                      <h2 className="browse-title mt-0">No longer available</h2>
+                      {item.savedOn && (
+                        <p className="hint">
+                          Saved <time dateTime={item.savedOn}>{publishedText(item.savedOn)}</time>
+                        </p>
+                      )}
+                    </div>
+                    <div className="pt-3">{removeButton(item.listingId, "the unavailable listing")}</div>
                   </li>
                 ),
               )}
             </ul>
           )}
           {cursor && (
-            <button type="button" className="secondary-button" onClick={() => void loadMore()}>
-              Load more
-            </button>
+            <div className="mt-6 text-center">
+              <button type="button" className="secondary-button" onClick={() => void loadMore()}>
+                Load more
+              </button>
+            </div>
           )}
         </>
       )}
-    </>
+    </div>
   );
 }

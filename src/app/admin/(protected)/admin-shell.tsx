@@ -104,24 +104,33 @@ export function AdminShell({ children, embedded = false }: { children: React.Rea
         </a>
       )}
       <header className="site-header">
-        <div className="site-header-inner admin-header-inner">
-          <span className="inline-flex items-center gap-2 font-serif font-bold text-accent text-[1.5rem] tracking-[-0.01em] mr-0 max-[641px]:text-[1.25rem]">EstateAI Administration</span>
+        <div className="site-header-inner admin-header-inner justify-between">
+          <span className="inline-flex items-center gap-2.5 font-serif font-bold text-accent text-[1.375rem] tracking-[-0.01em] mr-0 max-[641px]:text-[1.1875rem]">
+            <span aria-hidden="true" className="flex size-8 items-center justify-center rounded-lg bg-accent text-[0.875rem] font-sans font-bold text-white">
+              EA
+            </span>
+            EstateAI Administration
+          </span>
           <AccountControls signingOut={signingOut} onSignOut={onSignOut} />
         </div>
         <nav aria-label="Administration" className="admin-nav">
+          <p className="mb-3 hidden px-3.5 text-[0.6875rem] font-bold tracking-[0.14em] text-gold uppercase lg:block">Administration</p>
           <ul>
-            {PAGES.map(({ href, label }) => (
-              <li key={href}>
-                <Link href={href} className="text-link" aria-current={pathname === href ? "page" : undefined}>
-                  {label}
-                </Link>
-              </li>
-            ))}
+            {PAGES.map(({ href, label }) => {
+              const active = href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+              return (
+                <li key={href}>
+                  <Link href={href} className="text-link" aria-current={active ? "page" : undefined}>
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </nav>
         <StatusLine failure={failure} statusRef={statusRef} />
       </header>
-      <Body id="admin-main" tabIndex={-1} className={embedded ? undefined : "mx-auto max-w-3xl p-6"}>
+      <Body id="admin-main" tabIndex={-1} className={embedded ? undefined : "mx-auto w-full max-w-wide px-(--gutter) py-8"}>
         {children}
       </Body>
     </AdminSessionWatch>

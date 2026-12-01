@@ -21,8 +21,11 @@ export default async function AgencyPage({ params, searchParams }: Props) {
   const { query, changed } = canonicalQuery(await searchParams);
   if (changed) redirect(browseHref(path, query));
   const back = (
-    <p>
-      <Link href={BROWSE_PATH} className="text-link">
+    <p className="mb-5">
+      <Link
+        href={BROWSE_PATH}
+        className="inline-flex min-h-11 items-center gap-2 font-semibold text-accent before:content-['←'_/_''] before:transition-transform hover:underline hover:before:-translate-x-1"
+      >
         Back to browse
       </Link>
     </p>
@@ -33,8 +36,8 @@ export default async function AgencyPage({ params, searchParams }: Props) {
         <h1 className="page-title">Agency</h1>
         <div className="card" data-testid="agency-error">
           <p>We could not load this agency right now.</p>
-          <p>
-            <a href={browseHref(path, query)} className="text-link">
+          <p className="mt-3">
+            <a href={browseHref(path, query)} className="secondary-button no-underline">
               Try again
             </a>
           </p>
@@ -49,26 +52,35 @@ export default async function AgencyPage({ params, searchParams }: Props) {
   const { name, logoUrl, description, verified } = found.agency;
   return (
     <>
-      {back}
-      <div className="card agency-profile mb-4 wrap-anywhere" data-testid="agency-profile">
-        <div className="advertiser">
-          {logoUrl && (
-            // Same-origin and public only while the Agency is Active, so never the image optimiser.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt={`Logo of ${name}`} className="w-8 h-8 object-contain rounded-(--radius)" />
-          )}
-          <h1 className="page-title">{name}</h1>
-          {verified && <span className="py-0 px-2 rounded-(--radius) bg-accent text-accent-text text-[0.8125rem] font-bold">Verified agency</span>}
-        </div>
-        {!verified && <p className="muted">Not verified</p>}
-        {description && <p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{description}</p>}
+      <div className="app-wide">
+        {back}
+        <section className="card agency-profile mb-8 wrap-anywhere" data-testid="agency-profile">
+          <div className="flex flex-wrap items-center gap-4">
+            {logoUrl && (
+              // Same-origin and public only while the Agency is Active, so never the image optimiser.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl} alt={`Logo of ${name}`} className="size-16 rounded-2xl border border-line bg-surface object-contain p-1.5" />
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="page-title mb-0">{name}</h1>
+                {verified ? (
+                  <span className="rounded-full bg-accent px-3 py-0.5 text-[0.8125rem] font-bold text-accent-text">Verified agency</span>
+                ) : (
+                  <span className="rounded-full bg-sand px-3 py-0.5 text-[0.8125rem] font-medium text-muted">Not verified</span>
+                )}
+              </div>
+            </div>
+          </div>
+          {description && <p className="mt-4 whitespace-pre-line wrap-anywhere leading-relaxed text-muted">{description}</p>}
+        </section>
+        <section aria-labelledby="agency-listings-title">
+          <h2 id="agency-listings-title" className="section-title mb-4">
+            Listings
+          </h2>
+          <ListingResults path={path} query={query} result={result} schema={schema} places={places} empty="This agency has no published listings." />
+        </section>
       </div>
-      <section aria-labelledby="agency-listings-title">
-        <h2 id="agency-listings-title" className="section-title">
-          Listings
-        </h2>
-        <ListingResults path={path} query={query} result={result} schema={schema} places={places} empty="This agency has no published listings." />
-      </section>
     </>
   );
 }

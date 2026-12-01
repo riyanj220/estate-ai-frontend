@@ -41,11 +41,22 @@ const NOT_OPENED = "Your draft was created, but we could not open it. Check My l
 
 const isFieldName = (key: string): key is FieldName => (FIELD_ORDER as string[]).includes(key);
 
+/** True when a Category maps 1:1 to a single Subtype with the same id (e.g. House, Apartment). */
+function hasImpliedSubtype(category: string, registry: Registry | null): boolean {
+  if (!registry || !category) return false;
+  const subtypes = registry.subtypesOf(category);
+  return subtypes.length === 1 && subtypes[0] === category;
+}
+
 /** Keeps only the choices a registry still offers (a stale registry is the likely cause of a refused choice). */
 function sanitize(values: Values, registry: Registry): Values {
   const purpose = registry.purposes.includes(values.purpose) ? values.purpose : "";
   const category = registry.categories.includes(values.category) ? values.category : "";
-  const subtype = category && registry.subtypesOf(category).includes(values.subtype) ? values.subtype : "";
+  const subtype = hasImpliedSubtype(category, registry)
+    ? category
+    : category && registry.subtypesOf(category).includes(values.subtype)
+      ? values.subtype
+      : "";
   return { purpose, category, subtype };
 }
 
@@ -107,6 +118,7 @@ export function CreateListingForm({ ai = false }: { ai?: boolean }) {
 
   const hasErrors = formErrors.length > 0 || Object.keys(fieldErrors).length > 0;
   const subtypes = registry && values.category ? registry.subtypesOf(values.category) : [];
+  const impliedSubtype = hasImpliedSubtype(values.category, registry);
 
   function clearErrors(...names: FieldName[]) {
     setFieldErrors((current) => {
@@ -120,8 +132,11 @@ export function CreateListingForm({ ai = false }: { ai?: boolean }) {
   function setValue(name: FieldName, value: string) {
     setValues((current) => {
       const next = { ...current, [name]: value };
-      // Changing the Category clears a Subtype that does not belong to the new one (a Subtype it also lists is kept).
-      if (name === "category" && registry && !registry.subtypesOf(value).includes(current.subtype)) next.subtype = "";
+      if (name === "category") {
+        // Categories with one matching subtype (e.g. House, Apartment) set it directly instead of asking twice.
+        if (hasImpliedSubtype(value, registry)) next.subtype = value;
+        else if (registry && !registry.subtypesOf(value).includes(current.subtype)) next.subtype = "";
+      }
       return next;
     });
     clearErrors(...(name === "category" ? (["category", "subtype"] as FieldName[]) : [name]));
@@ -225,9 +240,12 @@ export function CreateListingForm({ ai = false }: { ai?: boolean }) {
   }
 
   const heading = (
-    <h1 id={HEADING_ID} tabIndex={-1} className="page-title">
-      Create listing
-    </h1>
+    <header className="mb-6 border-b border-line pb-5">
+      <p className="eyebrow mb-2">New listing</p>
+      <h1 id={HEADING_ID} tabIndex={-1} className="page-title mb-0">
+        Create listing
+      </h1>
+    </header>
   );
 
   if (status !== "ready") {
@@ -235,21 +253,30 @@ export function CreateListingForm({ ai = false }: { ai?: boolean }) {
       <>
         {heading}
         {status === "loading" ? (
-          <p role="status" className="muted" data-testid="registry-loading">
-            Loading the listing choices…
-          </p>
+          <div role="status" className="card space-y-4" data-testid="registry-loading">
+            <div className="flex items-center gap-2.5 text-[0.875rem] font-medium text-muted">
+              <span className="spinner" aria-hidden="true" />
+              <span>Loading the listing choices…</span>
+            </div>
+            <div aria-hidden="true" className="space-y-2.5">
+              <div className="h-4 w-1/2 animate-pulse rounded-md bg-sand" />
+              <div className="h-10 w-full animate-pulse rounded-lg bg-sand" />
+            </div>
+          </div>
         ) : (
-          <section className="card" aria-labelledby="registry-error-title" data-testid="registry-error">
+          <section className="card border-[#f2c2be] bg-[#fffcfb]" aria-labelledby="registry-error-title" data-testid="registry-error">
             <h2 id="registry-error-title" className="section-title">
               We could not load the listing choices
             </h2>
             <p className="muted">Check your connection and try again.</p>
-            <p role="status" className={retrying ? "muted" : "sr-only"}>
-              {retrying ? "Retrying…" : ""}
-            </p>
-            <button type="button" className="primary-button" aria-disabled={retrying ? true : undefined} onClick={retry}>
-              Retry
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" className="primary-button" aria-disabled={retrying ? true : undefined} onClick={retry}>
+                {retrying ? "Retrying…" : "Retry"}
+              </button>
+              <p role="status" className={retrying ? "text-[0.875rem] font-medium text-muted" : "sr-only"}>
+                {retrying ? "Retrying…" : ""}
+              </p>
+            </div>
           </section>
         )}
       </>
@@ -284,8 +311,8 @@ export function CreateListingForm({ ai = false }: { ai?: boolean }) {
           fieldErrors={fieldErrors}
           formErrors={formErrors}
           titleId="create-error-summary-title"
-          // The summary never points at a control that cannot be reached: with no Category chosen, a Subtype error goes to the Category.
-          targets={{ purpose: `purpose-${registry.purposes[0]}`, ...(values.category ? {} : { subtype: "category" }) }}
+          // The summary never points at a control that is hidden or cannot be reached.
+          targets={{ purpose: `purpose-${registry.purposes[0]}`, ...(values.category && !impliedSubtype ? {} : { subtype: "category" }) }}
         />
       )}
       {notice && (
@@ -342,34 +369,38 @@ export function CreateListingForm({ ai = false }: { ai?: boolean }) {
             </select>
           )}
         </Field>
-        <Field name="subtype" label="Subtype" hint={values.category ? undefined : "Choose a category first."} errors={fieldErrors.subtype}>
-          {(props) => (
-            // Not `disabled`: it stays reachable (and a summary link may focus it); with no Category it offers nothing to choose.
-            <select {...props} required aria-disabled={values.category ? undefined : true} value={values.subtype} onChange={(e) => setValue("subtype", e.target.value)}>
-              <option value="">Select a subtype</option>
-              {subtypes.map((subtype) => (
-                <option key={subtype} value={subtype}>
-                  {label(subtype)}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <button type="submit" className="primary-button" aria-disabled={busy ? true : undefined}>
-          {pending ? "Creating…" : locked ? "Draft created" : "Create draft"}
-        </button>
-        {ai && (
-          <button
-            type="button"
-            className="secondary-button"
-            aria-disabled={busy ? true : undefined}
-            onClick={() => {
-              if (!busy) withNotice(() => void createDraft("assistant"));
-            }}
-          >
-            Create with AI
-          </button>
+        {!impliedSubtype && (
+          <Field name="subtype" label="Subtype" hint={values.category ? undefined : "Choose a category first."} errors={fieldErrors.subtype}>
+            {(props) => (
+              // Not `disabled`: it stays reachable (and a summary link may focus it); with no Category it offers nothing to choose.
+              <select {...props} required aria-disabled={values.category ? undefined : true} value={values.subtype} onChange={(e) => setValue("subtype", e.target.value)}>
+                <option value="">Select a subtype</option>
+                {subtypes.map((subtype) => (
+                  <option key={subtype} value={subtype}>
+                    {label(subtype)}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
         )}
+        <div className="mt-2 flex flex-wrap gap-3">
+          <button type="submit" className="primary-button" aria-disabled={busy ? true : undefined}>
+            {pending ? "Creating…" : locked ? "Draft created" : "Create draft"}
+          </button>
+          {ai && (
+            <button
+              type="button"
+              className="secondary-button"
+              aria-disabled={busy ? true : undefined}
+              onClick={() => {
+                if (!busy) withNotice(() => void createDraft("assistant"));
+              }}
+            >
+              Create with AI
+            </button>
+          )}
+        </div>
       </form>
       {ai && aiNotice}
     </>

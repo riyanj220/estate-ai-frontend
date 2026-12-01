@@ -47,27 +47,30 @@ export function ReportConversation({ conversationId, messages, who, gone }: { co
   }
 
   return (
-    <div className="save-control">
-      <button type="button" className="secondary-button" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+    <div className="save-control my-0">
+      <button type="button" className="secondary-button min-h-9 px-3.5 py-1 text-[0.8125rem]" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         Report conversation
       </button>
-      <p role="status" className={outcome ? "save-note" : "sr-only"} data-testid="conversation-report-status">
+      <p role="status" className={outcome ? "save-note text-[0.875rem] text-muted" : "sr-only"} data-testid="conversation-report-status">
         {outcome}
       </p>
       {open && (
-        <form ref={form} noValidate onSubmit={(event) => void submit(event)} aria-label="Report conversation">
+        <form ref={form} noValidate onSubmit={(event) => void submit(event)} aria-label="Report conversation" className="mt-3 rounded-xl border border-line bg-bg/70 p-4">
           <fieldset className="field" aria-describedby={`${id}-messages`}>
-            <legend>Messages from {who} to report</legend>
-            {theirs.map((message) => (
-              <label key={message.id} className="account-text" style={{ display: "block" }}>
-                <input
-                  type="checkbox"
-                  checked={chosen.includes(message.id)}
-                  onChange={(event) => setChosen((now) => (event.target.checked ? [...now, message.id] : now.filter((value) => value !== message.id)))}
-                />{" "}
-                {message.body}
-              </label>
-            ))}
+            <legend className="mb-2 font-semibold">Messages from {who} to report</legend>
+            <div className="grid gap-1.5">
+              {theirs.map((message) => (
+                <label key={message.id} className="account-text flex cursor-pointer items-start gap-2 rounded-lg px-2 py-1 hover:bg-surface">
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-4 accent-accent"
+                    checked={chosen.includes(message.id)}
+                    onChange={(event) => setChosen((now) => (event.target.checked ? [...now, message.id] : now.filter((value) => value !== message.id)))}
+                  />
+                  <span>{message.body}</span>
+                </label>
+              ))}
+            </div>
             <p id={`${id}-messages`} role="alert" className="field-error">
               {problems.messages}
             </p>

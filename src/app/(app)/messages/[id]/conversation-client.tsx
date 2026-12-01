@@ -125,41 +125,53 @@ export function ConversationClient({ id }: { id: string }) {
   const who = conversation?.counterpart_name ?? "Deleted user";
   return (
     <>
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-3">
-        <div className="min-w-0">
-          <h1 id={HEADING_ID} tabIndex={-1} className="truncate font-serif text-[1.25rem] font-semibold">
-            {conversation ? listingHeading(conversation) : "Conversation"}
-          </h1>
-          {conversation && (
-            <p className="text-[0.8125rem] text-muted" data-testid="conversation-with">
-              Conversation with {who}
-            </p>
-          )}
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface px-5 py-3.5">
+        <div className="flex min-w-0 items-center gap-3">
+          <span aria-hidden="true" className="hidden size-10 shrink-0 items-center justify-center rounded-full bg-accent-soft font-serif text-[1rem] font-semibold text-accent uppercase sm:flex">
+            {who.slice(0, 1)}
+          </span>
+          <div className="min-w-0">
+            <h1 id={HEADING_ID} tabIndex={-1} className="truncate font-serif text-[1.1875rem] leading-snug font-semibold">
+              {conversation ? listingHeading(conversation) : "Conversation"}
+            </h1>
+            {conversation && (
+              <p className="truncate text-[0.8125rem] text-muted" data-testid="conversation-with">
+                Conversation with {who}
+              </p>
+            )}
+          </div>
         </div>
-        <p className="flex gap-4 text-[0.875rem]">
+        <div className="flex flex-wrap items-center gap-2.5 text-[0.875rem]">
           {conversation && conversation.listing.availability === "available" && (
-            <Link href={`${BROWSE_PATH}/${conversation.listing_id}`} className="text-link inline-flex min-h-11 items-center font-semibold">
+            <Link href={`${BROWSE_PATH}/${conversation.listing_id}`} className="secondary-button min-h-9 px-3.5 py-1 text-[0.8125rem] no-underline">
               View listing
             </Link>
           )}
-          <Link href={INBOX_PATH} className="text-link inline-flex min-h-11 items-center">
+          <Link href={INBOX_PATH} className="text-link inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 font-medium hover:bg-accent-soft">
+            <span aria-hidden="true" className="min-[862px]:hidden">←</span>
             All messages
           </Link>
-        </p>
+        </div>
       </header>
       {state.kind === "forbidden" && (
-        <p className="p-5" data-testid="conversation-missing">
-          Conversation not found.{" "}
-          <Link href={BROWSE_PATH} className="text-link">
-            Back to browse
-          </Link>
-        </p>
+        <div className="p-6" data-testid="conversation-missing">
+          <p className="font-medium text-text">Conversation not found.</p>
+          <p className="mt-2">
+            <Link href={BROWSE_PATH} className="text-link font-semibold">
+              Back to browse
+            </Link>
+          </p>
+        </div>
       )}
-      <ProfileLoadState load={state} onRetry={retry} noun="conversation" determiner="the" />
+      {state.kind !== "ready" && state.kind !== "forbidden" && (
+        <div className="p-5">
+          <ProfileLoadState load={state} onRetry={retry} noun="conversation" determiner="the" />
+        </div>
+      )}
       {thread && conversation && (
         <section className="flex min-h-0 flex-1 flex-col" aria-label="Messages">
-          <div ref={scroller} tabIndex={0} role="group" aria-label="Message history" className="min-h-40 flex-1 overflow-y-auto bg-bg/50 px-5 py-4">
-            <ol className="grid list-none gap-3 p-0" data-testid="messages">
+          <div ref={scroller} tabIndex={0} role="group" aria-label="Message history" className="min-h-48 flex-1 overflow-y-auto bg-bg/60 px-5 py-5">
+            <ol className="grid list-none gap-3.5 p-0" data-testid="messages">
               {thread.messages.map((message) => (
                 <Bubble
                   key={message.id}
@@ -175,26 +187,31 @@ export function ConversationClient({ id }: { id: string }) {
               ))}
             </ol>
           </div>
-          <div className="border-t border-line px-5 py-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 text-[0.8125rem] text-muted">
-              <p data-testid="live-status">
-                {live === "live" ? "New messages appear as they arrive." : live === "off" ? "Live updates are paused. Check for new messages below." : "Connecting…"}
-              </p>
-              <button type="button" className="text-link min-h-11 cursor-pointer font-semibold" onClick={() => void update()}>
-                Check for new messages
-              </button>
-            </div>
-            <p role="status" className={notice ? "mb-2 text-[0.8125rem] text-muted" : "sr-only"} data-testid="conversation-status">
+          <div className="border-t border-line bg-surface px-5 py-3.5">
+            {live === "off" && (
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[0.8125rem] text-muted">
+                <p className="flex items-center gap-2" data-testid="live-status">
+                  <span aria-hidden="true" className="size-2 rounded-full bg-border" />
+                  Live updates are paused. Check for new messages below.
+                </p>
+                <button type="button" className="text-link min-h-9 cursor-pointer font-semibold" onClick={() => void update()}>
+                  Check for new messages
+                </button>
+              </div>
+            )}
+            <p role="status" className={notice ? "mb-2 rounded-lg bg-accent-soft px-3 py-1.5 text-[0.8125rem] font-medium text-accent" : "sr-only"} data-testid="conversation-status">
               {notice}
             </p>
             {conversation.read_only_reason ? (
-              <p className="state-note" data-testid="conversation-read-only">
+              <p className="state-note rounded-xl bg-sand px-4 py-3 text-[0.875rem] text-muted" data-testid="conversation-read-only">
                 {READ_ONLY_NOTES[conversation.read_only_reason]}
               </p>
             ) : (
               <MessageForm label="Reply" send={send} chat />
             )}
-            <ReportConversation conversationId={id} messages={thread.messages} who={who} gone={sessionGone} />
+            <div className="mt-2 border-t border-line/70 pt-2">
+              <ReportConversation conversationId={id} messages={thread.messages} who={who} gone={sessionGone} />
+            </div>
           </div>
         </section>
       )}

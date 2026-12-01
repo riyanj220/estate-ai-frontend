@@ -373,7 +373,7 @@ export function PublishSection({
   // A republication may be free, so an empty allowance is only said as a number there; Publish says what it means.
   const exhausted = !republish && allowance !== "loading" && allowance !== "failed" && allowance.remaining === 0;
   return (
-    <section className="card" aria-labelledby={`${id}-title`} data-testid={`${id}-section`} style={{ marginBottom: "var(--space)" }}>
+    <section className="card" aria-labelledby={`${id}-title`} data-testid={`${id}-section`}>
       <h2 id={`${id}-title`} className="section-title">
         {copy.title}
       </h2>

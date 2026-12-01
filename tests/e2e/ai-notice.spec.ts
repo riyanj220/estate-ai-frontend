@@ -21,7 +21,6 @@ async function open(page: Page, request: APIRequestContext) {
   await page.goto(NEW);
   await page.getByRole("radio", { name: "Sale", exact: true }).check();
   await page.getByLabel("Category", { exact: true }).selectOption("house");
-  await page.getByLabel("Subtype", { exact: true }).selectOption("house");
 }
 
 test("@smoke the first use shows the notice, Continue starts the feature and it does not return", async ({ page, request }) => {

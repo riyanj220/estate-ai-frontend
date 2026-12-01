@@ -202,7 +202,7 @@ export function SignInForm({ target }: { target: string }) {
           {pending ? "Signing in…" : "Sign in"}
         </button>
       </form>
-      <p className="muted" style={{ marginTop: "var(--space)" }}>
+      <p className="muted mt-5 mb-2">
         <Link href="/forgot-password" className="text-link">
           Forgot your password?
         </Link>

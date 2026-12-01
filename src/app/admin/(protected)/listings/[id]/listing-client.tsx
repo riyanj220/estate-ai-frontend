@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { components } from "@/api/schema";
 import { Field } from "@/components/ui/form-field";
 import { RetryImage } from "@/components/ui/retry-image";
+import { LoadingSkeleton } from "@/components/ui/state-blocks";
 import { getApi } from "@/lib/http/api";
 import { withTimeout } from "@/lib/forms/forms";
 import { formatResetDate as formatDate } from "@/lib/account/publication-allowance";
@@ -102,19 +103,22 @@ export function ListingReview({ listingId, draft }: { listingId: string; draft: 
   }
 
   return (
-    <>
+    <div className="space-y-6">
       <p>
-        <Link href="/admin/listings" className="text-link">
-          Back to listings
+        <Link href="/admin/listings" className="text-link inline-flex items-center gap-1.5 font-semibold">
+          <span aria-hidden="true">←</span> Back to listings
         </Link>
       </p>
-      <h1 className="page-title account-text">{detail ? (detail.title ?? "Untitled listing") : draft ? "Draft listing" : "Listing"}</h1>
-      <p role="status" aria-live="polite" className={notice ? "state-note" : "sr-only"} data-testid="moderation-notice">
+      <header className="border-b border-line pb-4">
+        <p className="eyebrow mb-2">Listing moderation</p>
+        <h1 className="page-title account-text mb-0">{detail ? (detail.title ?? "Untitled listing") : draft ? "Draft listing" : "Listing"}</h1>
+      </header>
+      <p role="status" aria-live="polite" className={notice ? "rounded-xl bg-accent-soft p-4 font-semibold text-accent" : "sr-only"} data-testid="moderation-notice">
         {notice}
       </p>
-      {missing && <p role="alert">{missing}</p>}
+      {missing && <p role="alert" className="notice">{missing}</p>}
       {!detail && draft && (
-        <form noValidate className="card" onSubmit={readDraft} aria-label="Open draft">
+        <form noValidate className="card max-w-xl" onSubmit={readDraft} aria-label="Open draft">
           <Field name="read-reason" label="Reason for opening" hint="10 to 300 characters, without contact details." errors={readError ? [readError] : undefined}>
             {(props) => <input {...props} type="text" autoComplete="off" value={readReason} onChange={(event) => setReadReason(event.target.value)} />}
           </Field>
@@ -123,7 +127,7 @@ export function ListingReview({ listingId, draft }: { listingId: string; draft: 
           </button>
         </form>
       )}
-      {!detail && !draft && !missing && <p className="muted">Loading the listing…</p>}
+      {!detail && !draft && !missing && <LoadingSkeleton label="Loading the listing…" variant="card" />}
       {detail && (
         <article className="card" data-testid="admin-listing">
           <dl className="account-details">
@@ -170,41 +174,47 @@ export function ListingReview({ listingId, draft }: { listingId: string; draft: 
               <RetryImage url={detail.floor_plan.url} alt="Floor plan" label="floor plan" className="image-thumb" failedClassName="image-thumb image-failed" />
             </p>
           )}
-          <PrivateAddress listingId={listingId} onSessionGone={gone} />
-          <h2 className="section-title">Actions</h2>
-          {detail.actions.length === 0 ? (
-            <p className="muted" data-testid="no-actions">
-              This listing can only be viewed.
-            </p>
-          ) : (
-            <>
-              <Field name="action-reason" label="Reason" hint="5 to 120 characters, without contact details. The owner sees this reason." errors={reasonError ? [reasonError] : undefined}>
-                {(props) => <input {...props} type="text" autoComplete="off" value={reason} onChange={(event) => setReason(event.target.value)} />}
-              </Field>
-              <div className="image-actions">
-                {detail.actions.map((action) => (
-                  <button key={action} type="button" className="secondary-button" aria-disabled={working || undefined} onClick={() => act(action)}>
-                    {ACTIONS[action].label}
-                  </button>
+          <div className="border-t border-line pt-5">
+            <PrivateAddress listingId={listingId} onSessionGone={gone} />
+          </div>
+          <div className="border-t border-line pt-5">
+            <h2 className="section-title">Actions</h2>
+            {detail.actions.length === 0 ? (
+              <p className="muted mb-0" data-testid="no-actions">
+                This listing can only be viewed.
+              </p>
+            ) : (
+              <>
+                <Field name="action-reason" label="Reason" hint="5 to 120 characters, without contact details. The owner sees this reason." errors={reasonError ? [reasonError] : undefined}>
+                  {(props) => <input {...props} type="text" autoComplete="off" value={reason} onChange={(event) => setReason(event.target.value)} />}
+                </Field>
+                <div className="image-actions">
+                  {detail.actions.map((action) => (
+                    <button key={action} type="button" className="secondary-button" aria-disabled={working || undefined} onClick={() => act(action)}>
+                      {ACTIONS[action].label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          <div className="mt-5 border-t border-line pt-5">
+            <h2 className="section-title">Moderation history</h2>
+            {detail.history.length === 0 ? (
+              <p className="muted mb-0">No actions yet.</p>
+            ) : (
+              <ul aria-label="Moderation history" className="list-disc space-y-1.5 pl-5 text-[0.9375rem]">
+                {detail.history.map((entry) => (
+                  <li key={entry.at} className="account-text">
+                    {ACTIONS[entry.action].label} on {formatDate(entry.at)} by administrator {entry.by_account_id}: {entry.reason}
+                  </li>
                 ))}
-              </div>
-            </>
-          )}
-          <h2 className="section-title">Moderation history</h2>
-          {detail.history.length === 0 ? (
-            <p className="muted">No actions yet.</p>
-          ) : (
-            <ul aria-label="Moderation history">
-              {detail.history.map((entry) => (
-                <li key={entry.at} className="account-text">
-                  {ACTIONS[entry.action].label} on {formatDate(entry.at)} by administrator {entry.by_account_id}: {entry.reason}
-                </li>
-              ))}
-            </ul>
-          )}
+              </ul>
+            )}
+          </div>
         </article>
       )}
-    </>
+    </div>
   );
 }
 

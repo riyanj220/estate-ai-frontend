@@ -25,7 +25,6 @@ async function start(page: Page, request: APIRequestContext) {
   await page.goto(NEW);
   await page.getByRole("radio", { name: "Sale", exact: true }).check();
   await page.getByLabel("Category", { exact: true }).selectOption("house");
-  await page.getByLabel("Subtype", { exact: true }).selectOption("house");
   await page.getByRole("button", { name: "Create with AI" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(ID);
@@ -57,8 +56,10 @@ test("@smoke Create with AI opens the chat; a reply is plain text; history and t
 
 test("while a reply is on its way progress shows, nothing is sent twice and the manual link stays", async ({ page, request }) => {
   await start(page, request);
+  await expect(page.getByRole("banner").getByRole("link", { name: "My listings" })).toHaveAttribute("aria-current", "page");
   await setMode(request, "hold");
   await say(page, "Five bedrooms");
+  await expect(message(page)).toHaveValue("");
   await expect(progress(page)).toHaveText("The assistant is replying…");
   await send(page).click({ force: true });
   await expect(page.getByRole("link", { name: "Switch to the manual form" })).toBeVisible();

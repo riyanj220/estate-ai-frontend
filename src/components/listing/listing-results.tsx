@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FilterPanel } from "@/components/listing/filter-panel";
 import { ListingCard } from "@/components/listing/listing-card";
 import { SaveButton } from "@/components/listing/save-button";
+import { EmptyState, ErrorCard } from "@/components/ui/state-blocks";
 import { FavouritesProvider } from "@/lib/listing/favourites";
 import { browseHref, parameterTitle, without, type FilterSchema, type Places } from "@/lib/search/listing-filters";
 import type { BrowseResult } from "@/lib/listing/public-listings";
@@ -46,61 +47,70 @@ export function ListingResults({ path, query, result, schema, places, empty }: P
         </p>
       )}
       {result.kind === "error" && (
-        <div className="card" data-testid="browse-error">
-          <p>We could not load the listings right now.</p>
-          {/* A full navigation, so the server reads again. */}
-          <p>
-            <a href={href(query)} className="text-link">
+        <ErrorCard
+          testId="browse-error"
+          title="Listings unavailable"
+          message="We could not load the listings right now."
+          action={
+            <a href={href(query)} className="secondary-button no-underline">
               Try again
             </a>
-          </p>
-        </div>
+          }
+        />
       )}
       {result.kind === "bad_request" &&
         (refused.length > 0 ? (
           <div className="notice" role="alert" data-testid="browse-bad-filters">
-            <p>Some filters could not be used.</p>
-            <ul>
+            <p className="font-semibold text-error">Some filters could not be used.</p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-[0.9375rem]">
               {refused.map((name) => (
                 <li key={name}>
                   {parameterTitle(name, schema)}: {problems[name]}{" "}
-                  <Link href={href(without(query, name))} className="text-link">
+                  <Link href={href(without(query, name))} className="text-link font-semibold">
                     Remove<span className="sr-only"> {parameterTitle(name, schema)}</span>
                   </Link>
                 </li>
               ))}
             </ul>
-            <p>
-              <Link href={path} className="text-link">
+            <p className="mt-3">
+              <Link href={path} className="text-link font-semibold">
                 Show all listings
               </Link>
             </p>
           </div>
         ) : (
-          <div className="card" data-testid="browse-bad-page">
-            <p>That page link is not valid.</p>
-            <p>
-              <Link href={href(firstPage)} className="text-link">
+          <EmptyState
+            testId="browse-bad-page"
+            title="Invalid page link"
+            description="That page link is not valid."
+            action={
+              <Link href={href(firstPage)} className="secondary-button no-underline">
                 Go to the first page
               </Link>
-            </p>
-          </div>
+            }
+          />
         ))}
       {result.kind === "ok" && (
         <>
           {result.cards.length === 0 ? (
-            <p className="card" data-testid="browse-empty">
-              {narrowed ? (
-                <>
-                  No listings match these filters.{" "}
-                  <Link href={path} className="text-link">
+            <EmptyState
+              testId="browse-empty"
+              title={narrowed ? "No listings match these filters." : empty}
+              description={narrowed ? "Try broadening or clearing your filters." : undefined}
+              icon={
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" />
+                </svg>
+              }
+              action={
+                narrowed ? (
+                  <Link href={path} className="secondary-button no-underline">
                     Show all listings
                   </Link>
-                </>
-              ) : (
-                empty
-              )}
-            </p>
+                ) : undefined
+              }
+            />
           ) : (
             <FavouritesProvider>
               <ul className="browse-grid" aria-label="Listings">
@@ -112,18 +122,20 @@ export function ListingResults({ path, query, result, schema, places, empty }: P
               </ul>
             </FavouritesProvider>
           )}
-          <p className="flex flex-wrap gap-x-6 gap-y-2 justify-center mt-8">
-            {query.has("cursor") && (
-              <Link href={href(firstPage)} className="text-link">
-                Back to the first page
-              </Link>
-            )}
-            {result.nextCursor && (
-              <Link href={href(new URLSearchParams([...firstPage, ["cursor", result.nextCursor]]))} className="text-link" data-testid="browse-next">
-                Next page
-              </Link>
-            )}
-          </p>
+          {(query.has("cursor") || result.nextCursor) && (
+            <nav aria-label="Pagination" className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              {query.has("cursor") && (
+                <Link href={href(firstPage)} className="secondary-button no-underline">
+                  Back to the first page
+                </Link>
+              )}
+              {result.nextCursor && (
+                <Link href={href(new URLSearchParams([...firstPage, ["cursor", result.nextCursor]]))} className="primary-button no-underline" data-testid="browse-next">
+                  Next page
+                </Link>
+              )}
+            </nav>
+          )}
         </>
       )}
     </>

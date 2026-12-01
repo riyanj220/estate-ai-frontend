@@ -64,10 +64,10 @@ async function openList(page: Page, request: APIRequestContext, kind: "user" | "
   await expect(items(page).first().or(page.getByTestId("listings-empty")).or(page.getByTestId("listings-unavailable")).or(page.getByTestId("listings-nothing-yet"))).toBeVisible();
 }
 
-async function choose(page: Page, purpose: string, cat: string, sub: string) {
+async function choose(page: Page, purpose: string, cat: string, sub?: string) {
   await purposeRadio(page, purpose).check();
   await category(page).selectOption(cat);
-  await subtype(page).selectOption(sub);
+  if (sub && sub !== cat) await subtype(page).selectOption(sub);
 }
 
 async function expectNoViolations(page: Page, label: string) {
@@ -221,8 +221,9 @@ test("Category: the Subtype enables with only that Category's Subtypes; changing
   await expect(subtype(page)).toHaveValue("");
   await subtype(page).selectOption("shop");
   await category(page).selectOption("house");
-  await expect(subtype(page).locator("option")).toHaveText(["Select a subtype", "House"]);
-  await expect(subtype(page)).toHaveValue("");
+  await expect(subtype(page)).toHaveCount(0);
+  await category(page).selectOption("apartment");
+  await expect(subtype(page)).toHaveCount(0);
   await category(page).selectOption("");
   await expect(subtype(page)).toHaveAttribute("aria-disabled", "true");
 });
@@ -288,7 +289,7 @@ test("required checks: a missing choice sends nothing and shows errors in a focu
   await expect(category(page)).toBeFocused();
   // Only what is missing is reported.
   await purposeRadio(page, "Rent").check();
-  await category(page).selectOption("house");
+  await category(page).selectOption("plot");
   await submit(page).click();
   await expect(summary(page).getByRole("link")).toHaveText(["Subtype: Choose a subtype."]);
   expect((await stats(request)).createCount).toBe(0);
@@ -313,17 +314,17 @@ test("field errors: server codes map to text, the summary takes focus and the va
 
 test("field errors: the subtype-mismatch code has its own text", async ({ page, request }) => {
   await openNew(page, request);
-  await choose(page, "Sale", "house", "house");
+  await choose(page, "Sale", "plot", "plot_file");
   await setMode(request, "listing-create", "subtype_mismatch");
   await submit(page).click();
   await expect(summary(page).getByRole("link")).toHaveText([`Subtype: ${MISMATCH}`]);
   await expect(page.locator("#subtype-error")).toHaveText(`Error: ${MISMATCH}`);
-  await expect(subtype(page)).toHaveValue("house");
+  await expect(subtype(page)).toHaveValue("plot_file");
 });
 
 test("field errors: unknown codes and sentences are generic, never the server's text", async ({ page, request }) => {
   await openNew(page, request);
-  await choose(page, "Sale", "house", "house");
+  await choose(page, "Sale", "plot", "plot_file");
   await setMode(request, "listing-create", "sentences");
   await submit(page).click();
   await expect(summary(page).getByRole("link")).toHaveText([`Purpose: ${GENERIC}`, `Subtype: ${GENERIC}`]);
@@ -934,7 +935,7 @@ test("registry: ids that are not simple tokens and Categories without Subtypes a
   await expect(page.getByRole("radio")).toHaveCount(2);
   await expect(category(page).locator("option")).toHaveText(["Select a category", "House"]);
   await category(page).selectOption("house");
-  await expect(subtype(page).locator("option")).toHaveText(["Select a subtype", "House"]);
+  await expect(subtype(page)).toHaveCount(0);
 });
 
 test("registry: a 401 ends the session like on the other pages", async ({ page, request }) => {

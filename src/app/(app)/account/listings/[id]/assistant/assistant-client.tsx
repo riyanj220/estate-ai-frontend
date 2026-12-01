@@ -207,6 +207,7 @@ function Chat({
     if (busy.current) return;
     busy.current = true;
     setSending(message);
+    setText("");
     setProblem("");
     setInfo("");
     setUnanswered(false);
@@ -234,13 +235,13 @@ function Chat({
           setTurns((current) => [...current.filter((item) => item.id !== turn.id), turn]);
           setNextStep(readNextStep(data.next_step));
           setSummary(readSummary(data.summary));
-          setText("");
           attempt.current = null;
           if (data.message) setInfo(NO_EXPLANATIONS);
           return;
         }
         const outcome = data?.outcome;
         setProblem(FAILED_OUTCOME_MESSAGES[outcome && outcome !== "success" ? outcome : "error"]);
+        setText((current) => current || message);
         setUnanswered(true);
         return;
       }
@@ -258,9 +259,11 @@ function Chat({
         setProblem(failureMessage(response.status, response.headers.get("Retry-After")));
         setUnanswered(true);
       }
+      setText((current) => current || message);
     } catch (error) {
       if (mounted.current) {
         setProblem(thrownMessage(error));
+        setText((current) => current || message);
         setUnanswered(true);
       }
     } finally {
@@ -284,7 +287,7 @@ function Chat({
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <section className="flex h-[calc(100vh-15rem)] min-h-[32rem] min-w-0 flex-col overflow-hidden rounded-large border border-line bg-surface" aria-label="Chat with the assistant">
+      <section className="flex h-[34rem] min-h-[28rem] min-w-0 flex-col overflow-hidden rounded-large border border-line bg-surface shadow-[0_4px_24px_rgb(23_32_27/6%)] lg:h-[calc(100dvh-13.5rem)]" aria-label="Chat with the assistant">
         <div ref={scroller} role="log" aria-label="Conversation" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto bg-bg/60 p-5">
           <p className={`mb-4 ${THEIRS}`}>
             Ask about property terms or tell the assistant about your property. It fills in your draft for you to check; it cannot publish it.

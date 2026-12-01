@@ -9,11 +9,11 @@ export function Messenger({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const index = pathname === INBOX_PATH;
   return (
-    <div className="app-wide grid h-[calc(100vh-9rem)] min-h-[32rem] grid-cols-[minmax(0,22rem)_minmax(0,1fr)] overflow-hidden rounded-large border border-line bg-surface max-[861px]:h-auto max-[861px]:grid-cols-[minmax(0,1fr)]">
-      <div className={`flex min-h-0 flex-col border-r border-line bg-bg max-[861px]:border-r-0 ${index ? "" : "max-[861px]:hidden"}`}>
+    <div className="app-wide messenger-shell grid h-[calc(100dvh-8.25rem)] min-h-[34rem] grid-cols-[minmax(0,22rem)_minmax(0,1fr)] overflow-hidden rounded-large border border-line bg-surface shadow-[0_4px_24px_rgb(23_32_27/6%)] max-[861px]:h-auto max-[861px]:min-h-[calc(100dvh-9rem)] max-[861px]:grid-cols-[minmax(0,1fr)]">
+      <div className={`flex min-h-0 flex-col border-r border-line bg-bg/70 max-[861px]:border-r-0 ${index ? "" : "max-[861px]:hidden"}`}>
         <ConversationList />
       </div>
-      <div className={`flex min-h-0 min-w-0 flex-col ${index ? "max-[861px]:hidden" : ""}`}>{children}</div>
+      <div className={`flex min-h-0 min-w-0 flex-col bg-surface ${index ? "max-[861px]:hidden" : ""}`}>{children}</div>
     </div>
   );
 }

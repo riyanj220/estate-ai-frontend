@@ -10,14 +10,17 @@ export const metadata: Metadata = { title: "Profile | EstateAI", robots: { index
 /** Stories 10.1 and 10.9: reachable by every Individual and Agency account, Suspended ones included. */
 function AccountHelpLinks() {
   return (
-    <p className="app-wide mt-6 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4 text-[0.9375rem]">
-      <Link href="/account/support" className="text-link">
-        Contact support
-      </Link>
-      <Link href="/account/closure" className="text-link text-error">
-        Close account
-      </Link>
-    </p>
+    <div className="app-wide mt-8 flex flex-wrap items-center justify-between gap-4 rounded-large border border-line bg-surface px-6 py-4 text-[0.9375rem]">
+      <span className="font-medium text-muted">Need assistance or want to close your account?</span>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <Link href="/account/support" className="text-link font-semibold">
+          Contact support
+        </Link>
+        <Link href="/account/closure" className="text-link font-semibold text-error">
+          Close account
+        </Link>
+      </div>
+    </div>
   );
 }
 

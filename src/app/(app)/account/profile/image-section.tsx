@@ -335,7 +335,7 @@ export function ProfileImageSection({
 
   const flag = waiting ? true : undefined;
   return (
-    <section className="card" aria-labelledby="profile-image-title" data-testid="profile-image-section" data-read-seen={readStamp} style={{ marginBottom: "var(--space)" }}>
+    <section className="card" aria-labelledby="profile-image-title" data-testid="profile-image-section" data-read-seen={readStamp}>
       <h2 id="profile-image-title" className="section-title">
         {text.title}
       </h2>

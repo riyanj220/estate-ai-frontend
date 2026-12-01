@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import type { components } from "@/api/schema";
+import { LoadingSkeleton } from "@/components/ui/state-blocks";
 import { STATE_LABELS, typeLabel } from "@/lib/account/account";
 import { getApi } from "@/lib/http/api";
 import { formatResetDate as formatDate } from "@/lib/account/publication-allowance";
@@ -29,12 +30,13 @@ export function Directory() {
   const { data, failure } = useAdminRead<Page>(send, "/admin/accounts");
 
   return (
-    <section className="card" aria-labelledby="directory-title" style={{ marginBottom: "var(--space)" }}>
-      <h2 id="directory-title" className="section-title">
+    <section className="card mb-6" aria-labelledby="directory-title">
+      <h2 id="directory-title" className="section-title mb-4">
         Directory
       </h2>
       <form
         aria-label="Search accounts"
+        className="mb-5 grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] [&_.field]:mb-0"
         onSubmit={(event) => {
           event.preventDefault();
           setCursor(undefined);
@@ -64,41 +66,45 @@ export function Directory() {
             ))}
           </select>
         </div>
-        <button type="submit" className="secondary-button">
+        <button type="submit" className="secondary-button min-h-12">
           Search
         </button>
       </form>
-      {failure && <p role="alert">{failure}</p>}
-      {!data && !failure && <p className="muted">Loading accounts…</p>}
-      {data && data.results.length === 0 && <p className="muted">No accounts.</p>}
+      {failure && <p role="alert" className="state-note mb-3">{failure}</p>}
+      {!data && !failure && <LoadingSkeleton label="Loading accounts…" variant="list" />}
+      {data && data.results.length === 0 && <p className="rounded-xl bg-sand px-4 py-8 text-center text-muted">No accounts.</p>}
       {data && data.results.length > 0 && (
-        <ul className="listing-list" aria-label="Accounts">
+        <ul className="listing-list border-t border-line pt-2" aria-label="Accounts">
           {data.results.map((row) => (
             <li key={row.id} className="listing-item" data-testid="account-row">
-              <p className="account-text">
-                <Link href={`/admin/accounts/${row.id}`} className="text-link">
-                  {row.display_name || row.masked_email}
-                </Link>
-              </p>
-              <p className="muted account-text">
-                {[typeLabel(row.account_type), STATE_LABELS[row.state], row.masked_email, `Joined ${formatDate(row.created_at)}`].join(" · ")}
-              </p>
+              <div className="min-w-0 flex-1">
+                <p className="account-text">
+                  <Link href={`/admin/accounts/${row.id}`} className="text-link font-semibold">
+                    {row.display_name || row.masked_email}
+                  </Link>
+                </p>
+                <p className="muted account-text mb-0 text-[0.875rem]">
+                  {[typeLabel(row.account_type), STATE_LABELS[row.state], row.masked_email, `Joined ${formatDate(row.created_at)}`].join(" · ")}
+                </p>
+              </div>
             </li>
           ))}
         </ul>
       )}
-      <div className="image-actions">
-        {cursor && (
-          <button type="button" className="secondary-button" onClick={() => setCursor(undefined)}>
-            First page
-          </button>
-        )}
-        {data?.next && (
-          <button type="button" className="secondary-button" onClick={() => setCursor(cursorOf(data.next))}>
-            Next page
-          </button>
-        )}
-      </div>
+      {(cursor || data?.next) && (
+        <div className="image-actions mt-4">
+          {cursor && (
+            <button type="button" className="secondary-button" onClick={() => setCursor(undefined)}>
+              First page
+            </button>
+          )}
+          {data?.next && (
+            <button type="button" className="secondary-button" onClick={() => setCursor(cursorOf(data.next))}>
+              Next page
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

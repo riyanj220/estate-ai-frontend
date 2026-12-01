@@ -70,32 +70,40 @@ export function PreviewClient({ id, admin }: { id: string; admin: boolean }) {
   );
   if (load.kind !== "ready") {
     return (
-      <>
-        {heading}
+      <div className="app-wide">
+        <div className="mb-5 border-b border-line pb-4">
+          <p className="eyebrow mb-2">As buyers will see it</p>
+          {heading}
+        </div>
         <ProfileLoadState load={load} onRetry={retry} noun="preview" />
         {links}
-      </>
+      </div>
     );
   }
   if (!load.profile.found) {
     return (
-      <>
-        {heading}
+      <div className="app-wide">
+        <div className="mb-5 border-b border-line pb-4">
+          <p className="eyebrow mb-2">As buyers will see it</p>
+          {heading}
+        </div>
         <p className="card" data-testid="preview-not-found">
           {LISTING_NOT_FOUND}
         </p>
-        <p>
+        <p className="mt-4">
           <Link href={LISTINGS_PATH} className="text-link">
             Back to My listings
           </Link>
         </p>
-      </>
+      </div>
     );
   }
   return (
     <div className="app-wide">
-      <p className="eyebrow mb-2">As buyers will see it</p>
-      {heading}
+      <div className="mb-5 border-b border-line pb-4">
+        <p className="eyebrow mb-2">As buyers will see it</p>
+        {heading}
+      </div>
       <PreviewBody listing={load.profile.listing} estimate={load.profile.estimate} signInPath={signInPath} />
       {links}
     </div>

@@ -63,7 +63,7 @@ export function ReportListing({ listingId }: { listingId: string }) {
         )}
       </p>
       {open && status === "signed_in" && (
-        <form noValidate onSubmit={(event) => void submit(event)} aria-label="Report listing">
+        <form noValidate onSubmit={(event) => void submit(event)} aria-label="Report listing" className="mt-3 rounded-xl border border-line bg-bg/70 p-4">
           <div className="field">
             <label htmlFor={`${id}-reason`}>Reason</label>
             <select

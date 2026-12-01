@@ -68,8 +68,8 @@ test("send an inquiry, see it, reply, receive and open it again @smoke", async (
   await expect(messages).toHaveCount(2);
   await expect(page.getByLabel("Reply")).toHaveValue("");
 
-  await request.get(`${STUB_URL}/__messaging-reply?body=Tomorrow`);
-  await page.getByRole("button", { name: "Check for new messages" }).click();
+  await expect.poll(async () => (await liveStats(request)).open).toBe(1);
+  await request.get(`${STUB_URL}/__messaging-reply?body=Tomorrow&announce=1`);
   await expect(messages).toHaveCount(3);
   await expect(messages.last()).toContainText("Sunrise Estates");
   for (const size of [{ width: 1280, height: 800 }, { width: 375, height: 812 }]) {
@@ -160,8 +160,10 @@ async function openThread(page: Page, request: APIRequestContext) {
 
 test("a new message appears without refreshing, once, and nothing is sent on the socket @smoke", async ({ page, request }) => {
   await openThread(page, request);
+  await expect(messagesLink(page)).toHaveAttribute("aria-current", "page");
   const messages = page.getByTestId("messages").getByRole("listitem");
-  await expect(page.getByTestId("live-status")).toHaveText("New messages appear as they arrive.");
+  await expect(page.getByTestId("live-status")).toHaveCount(0);
+  await expect.poll(async () => (await liveStats(request)).open).toBe(1);
   await request.get(`${STUB_URL}/__messaging-reply?body=Tomorrow&announce=1`);
   await expect(messages).toHaveCount(2);
   await expect(messages.last()).toContainText("Tomorrow");
@@ -178,9 +180,11 @@ test("a new message appears without refreshing, once, and nothing is sent on the
 
 test("after a drop it reconnects and reads what it missed", async ({ page, request }) => {
   await openThread(page, request);
+  await expect(messagesLink(page)).toHaveAttribute("aria-current", "page");
   const messages = page.getByTestId("messages").getByRole("listitem");
   const status = page.getByTestId("live-status");
-  await expect(status).toHaveText("New messages appear as they arrive.");
+  await expect(status).toHaveCount(0);
+  await expect.poll(async () => (await liveStats(request)).open).toBe(1);
   await request.get(`${STUB_URL}/__live-mode?value=off`);
   await request.get(`${STUB_URL}/__live-drop`);
   await expect(status).toHaveText("Live updates are paused. Check for new messages below.");
@@ -193,13 +197,14 @@ test("after a drop it reconnects and reads what it missed", async ({ page, reque
   await request.get(`${STUB_URL}/__live-mode?value=ok`);
   await expect(messages).toHaveCount(4, { timeout: 20_000 });
   await expect(messages.last()).toContainText("Three");
-  await expect(status).toHaveText("New messages appear as they arrive.");
-  expect((await liveStats(request)).opened).toBe(2);
+  await expect(status).toHaveCount(0);
+  await expect.poll(async () => (await liveStats(request)).opened).toBe(2);
 });
 
 test("a socket closed because the session ended is not reopened, and the page asks to sign in", async ({ page, request }) => {
   await openThread(page, request);
-  await expect(page.getByTestId("live-status")).toHaveText("New messages appear as they arrive.");
+  await expect(page.getByTestId("live-status")).toHaveCount(0);
+  await expect.poll(async () => (await liveStats(request)).open).toBe(1);
   await request.get(`${STUB_URL}/__expire-session`);
   await request.get(`${STUB_URL}/__live-close?code=4401`);
   await expect(page).toHaveURL(new RegExp(`/sign-in\\?next=${encodeURIComponent(THREAD)}`));
@@ -249,7 +254,8 @@ test("the inbox names each listing, shows what is unread and clears it on openin
 
 test("a message arriving on the inbox shows as unread, and one on the open thread does not", async ({ page, request }) => {
   await openThread(page, request);
-  await expect(page.getByTestId("live-status")).toHaveText("New messages appear as they arrive.");
+  await expect(page.getByTestId("live-status")).toHaveCount(0);
+  await expect.poll(async () => (await liveStats(request)).open).toBe(1);
   await request.get(`${STUB_URL}/__messaging-reply?body=Tomorrow&announce=1`);
   await expect(page.getByTestId("messages").getByRole("listitem")).toHaveCount(2);
   await page.getByRole("link", { name: "All messages" }).click();

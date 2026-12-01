@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import type { components } from "@/api/schema";
+import { LoadingSkeleton } from "@/components/ui/state-blocks";
 import { STATE_LABELS, typeLabel } from "@/lib/account/account";
 import { getApi } from "@/lib/http/api";
 import { formatResetDate as formatDate } from "@/lib/account/publication-allowance";
@@ -26,21 +27,24 @@ export function AccountReview({ accountId }: { accountId: string }) {
   const account = data?.account;
 
   return (
-    <>
+    <div className="space-y-6">
       <p>
-        <Link href="/admin/accounts" className="text-link">
-          Back to accounts
+        <Link href="/admin/accounts" className="text-link inline-flex items-center gap-1.5 font-semibold">
+          <span aria-hidden="true">←</span> Back to accounts
         </Link>
       </p>
-      <h1 className="page-title account-text">{account ? account.display_name || account.masked_email : "Account"}</h1>
-      <p role="status" aria-live="polite" className={notice ? "state-note" : "sr-only"} data-testid="review-notice">
+      <header className="border-b border-line pb-4">
+        <p className="eyebrow mb-2">Account review</p>
+        <h1 className="page-title account-text mb-0">{account ? account.display_name || account.masked_email : "Account"}</h1>
+      </header>
+      <p role="status" aria-live="polite" className={notice ? "rounded-xl bg-accent-soft p-4 font-semibold text-accent" : "sr-only"} data-testid="review-notice">
         {notice}
       </p>
-      {failure && <p role="alert">{failure}</p>}
-      {!data && !failure && <p className="muted">Loading the account…</p>}
+      {failure && <p role="alert" className="notice">{failure}</p>}
+      {!data && !failure && <LoadingSkeleton label="Loading the account…" variant="card" />}
       {data && account && (
-        <>
-          <section className="card" aria-label="Profile" style={{ marginBottom: "var(--space)" }}>
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <section className="card" aria-label="Profile">
             <dl className="account-details">
               <dt>Type</dt>
               <dd>{typeLabel(account.account_type)}</dd>
@@ -86,7 +90,7 @@ export function AccountReview({ accountId }: { accountId: string }) {
               />
             )}
           </section>
-          <section className="card" aria-label="Private details" style={{ marginBottom: "var(--space)" }}>
+          <section className="card" aria-label="Private details">
             <ReasonedRead<components["schemas"]["AccountContact"]>
               title="Contact details"
               onSessionGone={gone}
@@ -114,17 +118,17 @@ export function AccountReview({ accountId }: { accountId: string }) {
                 </dl>
               )}
             />
-            <p className="muted">A listing&apos;s private address is read on the listing itself.</p>
+            <p className="muted mt-3 mb-0 text-[0.875rem]">A listing&apos;s private address is read on the listing itself.</p>
           </section>
           <OwnedListings accountId={accountId} path={path} />
-          <section className="card" aria-labelledby="reports-title" style={{ marginBottom: "var(--space)" }}>
-            <h2 id="reports-title" className="section-title">
+          <section className="card" aria-labelledby="reports-title">
+            <h2 id="reports-title" className="section-title mb-3">
               Reports about this account
             </h2>
             {data.reports.length === 0 ? (
-              <p className="muted">No reports.</p>
+              <p className="muted mb-3">No reports.</p>
             ) : (
-              <ul aria-label="Account reports">
+              <ul aria-label="Account reports" className="mb-3 list-disc space-y-1.5 pl-5 text-[0.9375rem]">
                 {data.reports.map((report) => (
                   <li key={report.id} className="account-text">
                     {report.target_type === "conversation" ? "Conversation messages" : (report.title ?? "Untitled listing")}: {REPORT_REASONS[report.reason]}, {words(report.status)}, sent{" "}
@@ -133,18 +137,18 @@ export function AccountReview({ accountId }: { accountId: string }) {
                 ))}
               </ul>
             )}
-            <Link href="/admin/reports" className="text-link">
+            <Link href="/admin/reports" className="text-link font-semibold">
               Open the report queue
             </Link>
           </section>
-          <section className="card" aria-labelledby="closures-title">
-            <h2 id="closures-title" className="section-title">
+          <section className="card lg:col-span-2" aria-labelledby="closures-title">
+            <h2 id="closures-title" className="section-title mb-3">
               Closure requests
             </h2>
             {data.closure_requests.length === 0 ? (
-              <p className="muted">No requests.</p>
+              <p className="muted mb-0">No requests.</p>
             ) : (
-              <ul aria-label="Account closure requests">
+              <ul aria-label="Account closure requests" className="list-disc space-y-1.5 pl-5 text-[0.9375rem]">
                 {data.closure_requests.map((request) => (
                   <li key={request.id} className="account-text">
                     {words(request.kind)}: {words(request.status)}, sent {formatDate(request.submitted_at)}
@@ -154,9 +158,9 @@ export function AccountReview({ accountId }: { accountId: string }) {
               </ul>
             )}
           </section>
-        </>
+        </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -170,14 +174,14 @@ function OwnedListings({ accountId, path }: { accountId: string; path: string })
   );
   const { data, failure } = useAdminRead<Listings>(send, path);
   return (
-    <section className="card" aria-labelledby="listings-title" style={{ marginBottom: "var(--space)" }}>
-      <h2 id="listings-title" className="section-title">
+    <section className="card" aria-labelledby="listings-title">
+      <h2 id="listings-title" className="section-title mb-3">
         {drafts ? "Drafts" : "Listings"}
       </h2>
-      {failure && <p role="alert">{failure}</p>}
-      {data && data.results.length === 0 && <p className="muted">None.</p>}
+      {failure && <p role="alert" className="state-note mb-3">{failure}</p>}
+      {data && data.results.length === 0 && <p className="muted mb-3">None.</p>}
       {data && data.results.length > 0 && (
-        <ul aria-label="Account listings">
+        <ul aria-label="Account listings" className="mb-4 list-disc space-y-1.5 pl-5 text-[0.9375rem]">
           {data.results.map((row) => (
             <li key={row.id} className="account-text">
               <Link href={`/admin/listings/${row.id}${row.status === "draft" ? "?draft=1" : ""}`} className="text-link">

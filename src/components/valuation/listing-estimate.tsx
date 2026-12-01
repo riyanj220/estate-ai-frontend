@@ -183,14 +183,14 @@ export function ListingEstimatePanel({ listingId, initial, factors = [] }: { lis
           </>
         )}
       {insight?.canRecompute && (
-        <>
+        <div className="mt-6 border-t border-line pt-5">
           <button type="button" className="secondary-button" aria-disabled={working ? true : undefined} onClick={() => void recompute()}>
             {working ? RECOMPUTE_WORKING : RECOMPUTE_BUTTON}
           </button>
-          <p role="status" className={outcome ? "save-note" : "sr-only"} data-testid="recompute-status">
+          <p role="status" className={outcome ? "save-note text-[0.875rem] text-muted" : "sr-only"} data-testid="recompute-status">
             {outcome}
           </p>
-        </>
+        </div>
       )}
       </div>
     </section>

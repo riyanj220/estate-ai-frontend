@@ -471,9 +471,16 @@ export function NotificationsClient({ admin }: { admin: boolean }) {
       {load.kind !== "ready" ? (
         <ProfileLoadState load={load} onRetry={retry} noun="notifications" />
       ) : showLoading || (filling && list.items.length === 0) ? (
-        <p className="muted" data-testid="notifications-reloading">
-          Loading notifications…
-        </p>
+        <div role="status" className="card space-y-3" data-testid="notifications-reloading">
+          <div className="flex items-center gap-2.5 text-[0.875rem] font-medium text-muted">
+            <span className="spinner" aria-hidden="true" />
+            <span>Loading notifications…</span>
+          </div>
+          <div aria-hidden="true" className="space-y-2.5">
+            <div className="h-4 w-3/4 animate-pulse rounded-md bg-sand" />
+            <div className="h-4 w-1/2 animate-pulse rounded-md bg-sand" />
+          </div>
+        </div>
       ) : (
         <>
           {list.items.length === 0 ? (

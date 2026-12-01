@@ -43,7 +43,7 @@ export function MessagesLink({ accountId }: { accountId: string }) {
 
   const label = unreadLabel(held?.owner === accountId ? held.count : null);
   return (
-    <Link href={INBOX_PATH} className="text-link" aria-current={pathname === INBOX_PATH ? "page" : undefined} aria-label={label ? `Messages, ${label} unread` : undefined}>
+    <Link href={INBOX_PATH} className="text-link" aria-current={pathname === INBOX_PATH || pathname.startsWith(`${INBOX_PATH}/`) ? "page" : undefined} aria-label={label ? `Messages, ${label} unread` : undefined}>
       Messages
       {label && (
         <>

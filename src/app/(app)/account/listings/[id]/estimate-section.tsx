@@ -81,7 +81,7 @@ export function EstimateSection({
   }
 
   return (
-    <section className="card" aria-labelledby="estimate-title" style={{ marginBottom: "var(--space)" }} data-testid="estimate-section">
+    <section className="card" aria-labelledby="estimate-title" data-testid="estimate-section">
       <h2 id="estimate-title" className="section-title">
         {ESTIMATE_TITLE}
       </h2>

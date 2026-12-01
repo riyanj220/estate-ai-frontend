@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { components } from "@/api/schema";
+import { ErrorCard, LoadingSkeleton } from "@/components/ui/state-blocks";
 import { getApi } from "@/lib/http/api";
 import { withTimeout } from "@/lib/forms/forms";
 import { formatResetDate as formatDate } from "@/lib/account/publication-allowance";
@@ -66,17 +67,19 @@ export function ListingsReview() {
   );
 
   return (
-    <>
-      <h1 className="page-title">Listings</h1>
-      <p className="muted">Drafts are shown only when you choose them, and reading one is recorded with your reason.</p>
+    <div className="space-y-6">
+      <header className="border-b border-line pb-5">
+        <p className="eyebrow mb-2">Moderation</p>
+        <h1 className="page-title mb-2">Listings</h1>
+        <p className="muted mb-0">Drafts are shown only when you choose them, and reading one is recorded with your reason.</p>
+      </header>
       <form
-        className="card"
+        className="card grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_.field]:mb-0"
         aria-label="Filter listings"
         onSubmit={(event) => {
           event.preventDefault();
           apply(form);
         }}
-        style={{ marginBottom: "var(--space)" }}
       >
         <div className="field">
           <label htmlFor="listing-status">Status</label>
@@ -103,34 +106,38 @@ export function ListingsReview() {
         {input("owner", "Owner account id", "text")}
         {input("created_from", "Created from", "date")}
         {input("created_to", "Created to", "date")}
-        <button type="submit" className="primary-button">
-          Apply filters
-        </button>
+        <div>
+          <button type="submit" className="primary-button min-h-12">
+            Apply filters
+          </button>
+        </div>
       </form>
       <section className="card" aria-labelledby="listings-title">
-        <h2 id="listings-title" className="section-title">
+        <h2 id="listings-title" className="section-title mb-3">
           Results
         </h2>
-        {list.kind === "loading" && <p className="muted">Loading listings…</p>}
-        {list.kind === "error" && <p role="alert">{list.message}</p>}
-        {list.kind === "ready" && list.rows.length === 0 && <p className="muted">No listings.</p>}
+        {list.kind === "loading" && <LoadingSkeleton label="Loading listings…" variant="list" />}
+        {list.kind === "error" && <ErrorCard title="Listings unavailable" message={list.message} />}
+        {list.kind === "ready" && list.rows.length === 0 && <p className="rounded-xl bg-sand px-4 py-8 text-center text-muted">No listings.</p>}
         {list.kind === "ready" && list.rows.length > 0 && (
           <ul className="listing-list" aria-label="Listings">
             {list.rows.map((row) => {
               const name = row.title ?? `${words(row.category)} ${row.status === "draft" ? "draft" : "listing"}`;
               return (
                 <li key={row.id} className="listing-item" data-testid="admin-listing-row">
-                  <p className="account-text">
-                    <Link href={`/admin/listings/${row.id}${row.status === "draft" ? "?draft=1" : ""}`} className="text-link">
-                      {name}
-                    </Link>
-                  </p>
-                  <p className="muted account-text">
-                    {[STATUS_LABELS[row.status], row.restricted ? "Restricted" : null, row.under_review ? "Under review" : null, row.owner?.masked_email, `Created ${formatDate(row.created_at)}`]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                  <button type="button" className="secondary-button" aria-label={`Show this owner's listings: ${name}`} onClick={() => apply({ ...applied, owner: row.owner_account_id })}>
+                  <div className="min-w-0 flex-1">
+                    <p className="account-text">
+                      <Link href={`/admin/listings/${row.id}${row.status === "draft" ? "?draft=1" : ""}`} className="text-link font-semibold">
+                        {name}
+                      </Link>
+                    </p>
+                    <p className="muted account-text mb-0 text-[0.875rem]">
+                      {[STATUS_LABELS[row.status], row.restricted ? "Restricted" : null, row.under_review ? "Under review" : null, row.owner?.masked_email, `Created ${formatDate(row.created_at)}`]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                  </div>
+                  <button type="button" className="secondary-button shrink-0" aria-label={`Show this owner's listings: ${name}`} onClick={() => apply({ ...applied, owner: row.owner_account_id })}>
                     This owner
                   </button>
                 </li>
@@ -139,11 +146,11 @@ export function ListingsReview() {
           </ul>
         )}
         {list.kind === "ready" && list.next && (
-          <button type="button" className="secondary-button" onClick={() => void read(applied, list.next, list.rows)}>
+          <button type="button" className="secondary-button mt-3" onClick={() => void read(applied, list.next, list.rows)}>
             Load more
           </button>
         )}
       </section>
-    </>
+    </div>
   );
 }

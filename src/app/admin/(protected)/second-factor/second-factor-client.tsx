@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import type { components } from "@/api/schema";
 import { Field, PasswordField } from "@/components/ui/form-field";
+import { ErrorCard, LoadingSkeleton } from "@/components/ui/state-blocks";
 import { getApi } from "@/lib/http/api";
 import { useAdminRead, useAdminWrite } from "../moderation-shared";
 
@@ -66,30 +67,26 @@ export function SecondFactorClient() {
 
   const busy = working || undefined;
   return (
-    <>
-      <h1 className="page-title">Second factor</h1>
-      <p className="muted">A one-time code from an authenticator app, asked for at administrator sign-in in addition to your password.</p>
+    <div className="max-w-2xl space-y-6">
+      <header className="border-b border-line pb-5">
+        <p className="eyebrow mb-2">Security</p>
+        <h1 className="page-title mb-2">Second factor</h1>
+        <p className="muted mb-0">A one-time code from an authenticator app, asked for at administrator sign-in in addition to your password.</p>
+      </header>
       <p role="status" aria-live="polite" className={notice ? "state-note" : "sr-only"} data-testid="second-factor-notice">
         {notice}
       </p>
-      {failure && (
-        <div role="alert" className="card">
-          <p>{failure}</p>
-          <button type="button" className="secondary-button" onClick={() => void reload()}>
-            Try again
-          </button>
-        </div>
-      )}
-      {!failure && !data && <p className="muted">Loading…</p>}
+      {failure && <ErrorCard title="Second factor unavailable" message={failure} onRetry={() => void reload()} />}
+      {!failure && !data && <LoadingSkeleton label="Loading…" variant="card" />}
       {data?.enrolled && (
-        <section className="card" data-testid="second-factor-state">
-          <p>Your second factor is on. Each code works once.</p>
-          <p className="muted">If you lose the authenticator, a server operator must run the provisioning command to remove it.</p>
+        <section className="card space-y-2 border-accent/25 bg-accent-soft/30" data-testid="second-factor-state">
+          <p className="font-semibold text-accent">Your second factor is on. Each code works once.</p>
+          <p className="muted mb-0">If you lose the authenticator, a server operator must run the provisioning command to remove it.</p>
         </section>
       )}
       {data && !data.enrolled && !secret && (
         <form className="card" noValidate onSubmit={start} aria-label="Set up a second factor">
-          <p data-testid="second-factor-state">Your second factor is off.</p>
+          <p className="mb-4 font-medium text-text" data-testid="second-factor-state">Your second factor is off.</p>
           <PasswordField name="current-password" label="Current password" autoComplete="current-password" value={password} onChange={setPassword} errors={passwordError ? [passwordError] : undefined} />
           <button type="submit" className="primary-button" aria-disabled={busy}>
             Set up
@@ -97,15 +94,15 @@ export function SecondFactorClient() {
         </form>
       )}
       {data && !data.enrolled && secret && (
-        <form className="card" noValidate onSubmit={confirm} aria-label="Confirm the second factor">
+        <form className="card space-y-4" noValidate onSubmit={confirm} aria-label="Confirm the second factor">
           <p>Add this key to your authenticator app (time-based, 6 digits), then enter the code it shows. The key is not shown again.</p>
-          <dl className="account-details">
+          <dl className="account-details rounded-xl border border-line bg-bg/60 p-4">
             <dt>Key</dt>
-            <dd className="account-text" data-testid="second-factor-secret">
+            <dd className="account-text font-mono text-[0.9375rem]" data-testid="second-factor-secret">
               {secret.secret}
             </dd>
             <dt>Setup address</dt>
-            <dd className="account-text" style={{ wordBreak: "break-all" }}>
+            <dd className="account-text break-all font-mono text-[0.8125rem]">
               {secret.otpauth_uri}
             </dd>
           </dl>
@@ -117,6 +114,6 @@ export function SecondFactorClient() {
           </button>
         </form>
       )}
-    </>
+    </div>
   );
 }

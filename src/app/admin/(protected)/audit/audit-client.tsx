@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import type { components } from "@/api/schema";
+import { LoadingSkeleton } from "@/components/ui/state-blocks";
 import { getApi } from "@/lib/http/api";
 import { cursorOf, useAdminRead } from "../moderation-shared";
 
@@ -35,13 +36,15 @@ export function AuditTrail() {
   );
 
   return (
-    <>
-      <h1 className="page-title">Audit log</h1>
-      <p className="muted">Records cannot be changed or deleted. Times are Karachi time.</p>
+    <div className="space-y-6">
+      <header className="border-b border-line pb-5">
+        <p className="eyebrow mb-2">Compliance</p>
+        <h1 className="page-title mb-2">Audit log</h1>
+        <p className="muted mb-0">Records cannot be changed or deleted. Times are Karachi time.</p>
+      </header>
       <form
         aria-label="Filter records"
-        className="card"
-        style={{ marginBottom: "var(--space)" }}
+        className="card grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_.field]:mb-0"
         onSubmit={(event) => {
           event.preventDefault();
           setCursor(undefined);
@@ -64,51 +67,54 @@ export function AuditTrail() {
         {input("target", "Target id", "text")}
         {input("date_from", "From date", "date")}
         {input("date_to", "To date", "date")}
-        <button type="submit" className="primary-button">
-          Apply filters
-        </button>
+        <div className="sm:col-span-2 lg:col-span-3">
+          <button type="submit" className="primary-button">
+            Apply filters
+          </button>
+        </div>
       </form>
-      {failure && <p role="alert">{failure}</p>}
-      {!data && !failure && <p className="muted">Loading records…</p>}
-      {data && !failure && data.results.length === 0 && <p className="muted">No records.</p>}
+      {failure && <p role="alert" className="notice">{failure}</p>}
+      {!data && !failure && <LoadingSkeleton label="Loading records…" variant="list" />}
+      {data && !failure && data.results.length === 0 && <p className="card py-10 text-center text-muted">No records.</p>}
       {data && !failure && data.results.length > 0 && (
-        <ul className="listing-list" aria-label="Audit records">
-          {data.results.map((row) => (
-            <li key={row.id} className="listing-item" data-testid="audit-row">
-              <p className="account-text">
-                {row.action} · {when(row.created_at)}
-              </p>
-              <p className="muted account-text">
-                By {row.actor_email ?? row.actor_kind}
-                {row.actor_id ? ` (${row.actor_id})` : ""}
-              </p>
-              <p className="muted account-text">
-                On {row.target_type} {row.target_id}
-              </p>
-              {row.reason && <p className="account-text">Reason: {row.reason}</p>}
-              {Object.keys(row.details).length > 0 && (
-                <p className="muted account-text">
-                  {Object.entries(row.details)
-                    .map(([key, value]) => `${key}: ${String(value)}`)
-                    .join(", ")}
+        <section className="card p-0 overflow-hidden">
+          <ul className="listing-list mb-0 px-5 sm:px-6" aria-label="Audit records">
+            {data.results.map((row) => (
+              <li key={row.id} className="listing-item flex-col items-start gap-1 py-4" data-testid="audit-row">
+                <p className="account-text font-semibold text-text">
+                  {row.action} · <span className="font-normal text-muted">{when(row.created_at)}</span>
                 </p>
-              )}
-            </li>
-          ))}
-        </ul>
+                <p className="muted account-text mb-0 text-[0.875rem]">
+                  By {row.actor_email ?? row.actor_kind}
+                  {row.actor_id ? ` (${row.actor_id})` : ""} · On {row.target_type} {row.target_id}
+                </p>
+                {row.reason && <p className="account-text text-[0.875rem] text-text">Reason: {row.reason}</p>}
+                {Object.keys(row.details).length > 0 && (
+                  <p className="muted account-text mb-0 text-[0.8125rem]">
+                    {Object.entries(row.details)
+                      .map(([key, value]) => `${key}: ${String(value)}`)
+                      .join(", ")}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-      <div className="image-actions">
-        {cursor && (
-          <button type="button" className="secondary-button" onClick={() => setCursor(undefined)}>
-            First page
-          </button>
-        )}
-        {data?.next && (
-          <button type="button" className="secondary-button" onClick={() => setCursor(cursorOf(data.next))}>
-            Next page
-          </button>
-        )}
-      </div>
-    </>
+      {(cursor || data?.next) && (
+        <div className="image-actions">
+          {cursor && (
+            <button type="button" className="secondary-button" onClick={() => setCursor(undefined)}>
+              First page
+            </button>
+          )}
+          {data?.next && (
+            <button type="button" className="secondary-button" onClick={() => setCursor(cursorOf(data.next))}>
+              Next page
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

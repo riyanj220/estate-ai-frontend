@@ -94,26 +94,32 @@ export function DraftClient({ id, admin, ai }: { id: string; admin: boolean; ai:
 
   if (load.kind !== "ready") {
     return (
-      <>
-        {heading}
+      <div className="app-wide">
+        <div className="mb-5 border-b border-line pb-4">
+          <p className="eyebrow mb-2">Your listing</p>
+          {heading}
+        </div>
         <ProfileLoadState load={load} onRetry={retry} noun="draft" />
-      </>
+      </div>
     );
   }
   if (missing || !load.profile.found) {
     return (
-      <>
-        {heading}
+      <div className="app-wide">
+        <div className="mb-5 border-b border-line pb-4">
+          <p className="eyebrow mb-2">Your listing</p>
+          {heading}
+        </div>
         <p className="card" data-testid="draft-not-found">
           {LISTING_NOT_FOUND}
         </p>
-        {backTo(LISTINGS_PATH)}
-      </>
+        <div className="mt-6 border-t border-line pt-4">{backTo(LISTINGS_PATH)}</div>
+      </div>
     );
   }
   return (
     <div className="app-wide">
-      <div className="mb-5">
+      <div className="mb-6 border-b border-line pb-5">
         <p className="eyebrow mb-2">Your listing</p>
         {heading}
       </div>

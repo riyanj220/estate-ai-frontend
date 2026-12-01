@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { components } from "@/api/schema";
+import { ErrorCard, LoadingSkeleton } from "@/components/ui/state-blocks";
 import { getApi } from "@/lib/http/api";
 import { withTimeout } from "@/lib/forms/forms";
 import { formatResetDate as formatDate } from "@/lib/account/publication-allowance";
@@ -66,10 +67,13 @@ export function FlagsReview() {
   }, [read, kind]);
 
   return (
-    <>
-      <h1 className="page-title">Flags</h1>
-      <p className="muted">Flags are advice from fixed rules. They never change a listing.</p>
-      <div className="field">
+    <div className="space-y-6">
+      <header className="border-b border-line pb-5">
+        <p className="eyebrow mb-2">Advisory signals</p>
+        <h1 className="page-title mb-2">Flags</h1>
+        <p className="muted mb-0">Flags are advice from fixed rules. They never change a listing.</p>
+      </header>
+      <div className="field max-w-xs">
         <label htmlFor="flag-kind">Kind</label>
         <select
           id="flag-kind"
@@ -87,24 +91,17 @@ export function FlagsReview() {
           ))}
         </select>
       </div>
-      {list.kind === "loading" && <p className="muted">Loading flags…</p>}
-      {list.kind === "error" && (
-        <div role="alert">
-          <p>{list.message}</p>
-          <button type="button" className="secondary-button" onClick={() => void read(kind)}>
-            Try again
-          </button>
-        </div>
-      )}
-      {list.kind === "ready" && list.rows.length === 0 && <p className="muted">No flags.</p>}
+      {list.kind === "loading" && <LoadingSkeleton label="Loading flags…" variant="list" />}
+      {list.kind === "error" && <ErrorCard title="Flags unavailable" message={list.message} onRetry={() => void read(kind)} />}
+      {list.kind === "ready" && list.rows.length === 0 && <p className="card py-12 text-center text-muted">No flags.</p>}
       {list.kind === "ready" && list.rows.length > 0 && (
-        <ul className="listing-list" aria-label="Flags">
+        <ul className="grid list-none gap-4 p-0" aria-label="Flags">
           {list.rows.map((flag) => (
-            <li key={flag.id} className="listing-item" data-testid="flag-row">
-              <h2 className="section-title">{KINDS[flag.kind]}</h2>
+            <li key={flag.id} className="card space-y-2" data-testid="flag-row">
+              <h2 className="section-title mb-1">{KINDS[flag.kind]}</h2>
               <FlaggedLink listing={flag.listing} />
               {flag.other_listing && <FlaggedLink listing={flag.other_listing} />}
-              <p className="muted">
+              <p className="muted mb-0 text-[0.875rem]">
                 {why(flag)} Flagged {formatDate(flag.flagged_at)}
               </p>
             </li>
@@ -116,6 +113,6 @@ export function FlagsReview() {
           Load more
         </button>
       )}
-    </>
+    </div>
   );
 }

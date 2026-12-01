@@ -149,15 +149,17 @@ export function FloorPlanSection({
 
   const waiting = working || locked;
   return (
-    <section className="card" aria-labelledby="floor-plan-title" style={{ marginBottom: "var(--space)" }} data-testid="floor-plan">
-      <h2 id="floor-plan-title" className="section-title">
-        Floor plan
-      </h2>
-      <p className="hint" id="floor-plan-hint">
-        {FLOOR_PLAN_HINT}
-      </p>
-      {floorPlan && <RetryImage url={floorPlan.url} alt="Floor plan" label="floor plan" className="image-thumb" failedClassName="image-thumb image-failed" />}
-      <div className="field">
+    <section className="card space-y-3" aria-labelledby="floor-plan-title" data-testid="floor-plan">
+      <div>
+        <h2 id="floor-plan-title" className="section-title">
+          Floor plan
+        </h2>
+        <p className="hint mb-0" id="floor-plan-hint">
+          {FLOOR_PLAN_HINT}
+        </p>
+      </div>
+      {floorPlan && <RetryImage url={floorPlan.url} alt="Floor plan" label="floor plan" className="image-thumb max-w-md" failedClassName="image-thumb image-failed max-w-md" />}
+      <div className="field mb-0">
         <label htmlFor="floor-plan-file">{floorPlan ? "Replace the floor plan" : "Add a floor plan"}</label>
         <input
           id="floor-plan-file"
@@ -170,11 +172,13 @@ export function FloorPlanSection({
         />
       </div>
       {floorPlan && (
-        <button type="button" className="secondary-button" aria-disabled={waiting ? true : undefined} onClick={remove}>
-          Remove floor plan
-        </button>
+        <div>
+          <button type="button" className="secondary-button" aria-disabled={waiting ? true : undefined} onClick={remove}>
+            Remove floor plan
+          </button>
+        </div>
       )}
-      <p role="status" className={message?.kind === "error" ? "field-error" : "muted"} data-testid="floor-plan-status">
+      <p role="status" className={message?.kind === "error" ? "field-error mb-0" : message?.text || working ? "muted mb-0" : "sr-only"} data-testid="floor-plan-status">
         {working ? "Working…" : (message?.text ?? "")}
       </p>
     </section>

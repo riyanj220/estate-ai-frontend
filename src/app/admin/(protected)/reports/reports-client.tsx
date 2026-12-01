@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { components } from "@/api/schema";
 import { Field } from "@/components/ui/form-field";
+import { ErrorCard, LoadingSkeleton } from "@/components/ui/state-blocks";
 import { getApi } from "@/lib/http/api";
 import { withTimeout } from "@/lib/forms/forms";
 import { formatResetDate as formatDate } from "@/lib/account/publication-allowance";
@@ -74,91 +75,93 @@ export function ReportsReview({ initialReason = "" }: { initialReason?: ReportRe
   }
 
   return (
-    <>
-      <h1 className="page-title">Reports</h1>
-      <p className="muted" data-testid="report-counts">
-        {list.kind === "ready" ? `Unresolved: ${list.unresolved.pending} pending, ${list.unresolved.reviewing} reviewing.` : "Unresolved reports are counted here."}
-      </p>
-      <p role="status" aria-live="polite" className={notice ? "state-note" : "sr-only"} data-testid="report-notice">
+    <div className="space-y-6">
+      <header className="border-b border-line pb-5">
+        <p className="eyebrow mb-2">Moderation</p>
+        <h1 className="page-title mb-2">Reports</h1>
+        <p className="muted mb-0" data-testid="report-counts">
+          {list.kind === "ready" ? `Unresolved: ${list.unresolved.pending} pending, ${list.unresolved.reviewing} reviewing.` : "Unresolved reports are counted here."}
+        </p>
+      </header>
+      <p role="status" aria-live="polite" className={notice ? "rounded-xl bg-accent-soft p-4 font-semibold text-accent" : "sr-only"} data-testid="report-notice">
         {notice}
       </p>
-      <div className="field">
-        <label htmlFor="report-status">Show</label>
-        <select id="report-status" value={status} onChange={(event) => filter(() => setStatus(event.target.value as Status))}>
-          {Object.entries(STATUSES).map(([value, text]) => (
-            <option key={value} value={value}>
-              {text}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="field">
-        <label htmlFor="report-reason-filter">Reason</label>
-        <select id="report-reason-filter" value={reason} onChange={(event) => filter(() => setReason(event.target.value as ReportReason | ""))}>
-          <option value="">All reasons</option>
-          {Object.entries(REPORT_REASONS).map(([value, text]) => (
-            <option key={value} value={value}>
-              {text}
-            </option>
-          ))}
-        </select>
-      </div>
-      <section className="card" aria-labelledby="reports-title" style={{ marginBottom: "var(--space)" }}>
-        <h2 id="reports-title" className="section-title">
-          {STATUSES[status]} reports
-        </h2>
-        {list.kind === "loading" && <p className="muted">Loading reports…</p>}
-        {list.kind === "error" && (
-          <div role="alert">
-            <p>{list.message}</p>
-            <button type="button" className="secondary-button" onClick={() => filter(() => void read(status, reason))}>
-              Try again
-            </button>
-          </div>
-        )}
-        {list.kind === "ready" && list.rows.length === 0 && <p className="muted">No reports.</p>}
-        {list.kind === "ready" && list.rows.length > 0 && (
-          <ul className="listing-list" aria-label="Reports">
-            {list.rows.map((row) => (
-              <li key={row.id} className="listing-item" data-testid="report-row">
-                <p className="account-text">{rowTitle(row)}</p>
-                <p className="muted">
-                  {REPORT_REASONS[row.reason]} · Sent {formatDate(row.created_at)}
-                </p>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  aria-label={`Review report on ${rowTitle(row)}`}
-                  onClick={() => {
-                    setNotice("");
-                    setSelected(row.id);
-                  }}
-                >
-                  Review
-                </button>
-              </li>
+      <div className="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2 [&_.field]:mb-0">
+        <div className="field">
+          <label htmlFor="report-status">Show</label>
+          <select id="report-status" value={status} onChange={(event) => filter(() => setStatus(event.target.value as Status))}>
+            {Object.entries(STATUSES).map(([value, text]) => (
+              <option key={value} value={value}>
+                {text}
+              </option>
             ))}
-          </ul>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="report-reason-filter">Reason</label>
+          <select id="report-reason-filter" value={reason} onChange={(event) => filter(() => setReason(event.target.value as ReportReason | ""))}>
+            <option value="">All reasons</option>
+            {Object.entries(REPORT_REASONS).map(([value, text]) => (
+              <option key={value} value={value}>
+                {text}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className={selected ? "grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" : ""}>
+        <section className="card" aria-labelledby="reports-title">
+          <h2 id="reports-title" className="section-title mb-3">
+            {STATUSES[status]} reports
+          </h2>
+          {list.kind === "loading" && <LoadingSkeleton label="Loading reports…" variant="list" />}
+          {list.kind === "error" && <ErrorCard title="Reports unavailable" message={list.message} onRetry={() => filter(() => void read(status, reason))} />}
+          {list.kind === "ready" && list.rows.length === 0 && <p className="rounded-xl bg-sand px-4 py-8 text-center text-muted">No reports.</p>}
+          {list.kind === "ready" && list.rows.length > 0 && (
+            <ul className="listing-list" aria-label="Reports">
+              {list.rows.map((row) => (
+                <li key={row.id} className="listing-item" data-testid="report-row">
+                  <div className="min-w-0 flex-1">
+                    <p className="account-text font-semibold text-text">{rowTitle(row)}</p>
+                    <p className="muted mb-0 text-[0.875rem]">
+                      {REPORT_REASONS[row.reason]} · Sent {formatDate(row.created_at)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="secondary-button shrink-0"
+                    aria-label={`Review report on ${rowTitle(row)}`}
+                    onClick={() => {
+                      setNotice("");
+                      setSelected(row.id);
+                    }}
+                  >
+                    Review
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {list.kind === "ready" && list.next && (
+            <button type="button" className="secondary-button mt-3" onClick={() => void read(status, reason, list.next, list.rows)}>
+              Load more
+            </button>
+          )}
+        </section>
+        {selected && (
+          <ReportPanel
+            key={selected}
+            reportId={selected}
+            gone={gone}
+            onNotice={setNotice}
+            onMoved={(message) => {
+              setNotice(message);
+              if (message) void read(status, reason);
+            }}
+          />
         )}
-        {list.kind === "ready" && list.next && (
-          <button type="button" className="secondary-button" onClick={() => void read(status, reason, list.next, list.rows)}>
-            Load more
-          </button>
-        )}
-      </section>
-      {selected && (
-        <ReportPanel
-          key={selected}
-          reportId={selected}
-          gone={gone}
-          onNotice={setNotice}
-          onMoved={(message) => {
-            setNotice(message);
-            if (message) void read(status, reason);
-          }}
-        />
-      )}
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -225,7 +228,7 @@ function ReportPanel({ reportId, gone, onNotice, onMoved }: { reportId: string; 
     );
   }
 
-  if (!detail) return <p className="muted">Loading the report…</p>;
+  if (!detail) return <LoadingSkeleton label="Loading the report…" variant="card" />;
   const { snapshot } = detail;
   const conversation = detail.target_type === "conversation";
   const busy = working || undefined;

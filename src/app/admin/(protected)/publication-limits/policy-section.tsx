@@ -58,8 +58,8 @@ export function PolicySection({ announce, resetAnnouncement, onSaved }: Props) {
   const [saved, setSaved] = useState<Partial<Record<AccountType, Policy>>>({});
 
   return (
-    <section aria-labelledby={HEADING_ID} style={{ marginBottom: "2rem" }}>
-      <h2 id={HEADING_ID} tabIndex={-1} className="section-title">
+    <section aria-labelledby={HEADING_ID} className="space-y-4">
+      <h2 id={HEADING_ID} tabIndex={-1} className="section-title mb-0">
         Monthly limits
       </h2>
       {load.kind === "forbidden" ? (
@@ -220,7 +220,7 @@ function LimitForm({
 
   const busy = working ? true : undefined;
   return (
-    <form className="card" noValidate onSubmit={onSubmit} aria-label={`${label} accounts`} style={{ marginBottom: "var(--space)" }}>
+    <form className="card" noValidate onSubmit={onSubmit} aria-label={`${label} accounts`}>
       <Field
         name={name}
         label={`${label} accounts: publications per month`}
