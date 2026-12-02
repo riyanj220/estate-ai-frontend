@@ -321,6 +321,60 @@ function Chat({
             ))}
             {sending !== null && <Turn message={sending} />}
           </ol>
+          {nextStep && sending === null && (
+            <div className={`mt-4 grid gap-2 ${THEIRS}`} data-testid="chat-next" aria-live="polite">
+              {nextStep.kind === "review" ? (
+                <>
+                  <p className="font-serif text-[1.125rem] font-semibold text-accent">{CLOSING.heading}</p>
+                  <p className="chat-text">{CLOSING.text}</p>
+                  <p className="chat-text text-[0.9375rem] text-muted">{nextStep.question}</p>
+                  <p>
+                    <Link href={`${manual}/review`} className="primary-button inline-flex items-center no-underline">
+                      Review your listing
+                    </Link>
+                  </p>
+                </>
+              ) : (
+                <>
+                  {turns.length === 0 && <p className="text-[0.875rem] text-muted">Or, if you would rather go step by step:</p>}
+                  <p className="chat-text" dir="auto">
+                    {nextStep.question}
+                  </p>
+                  {nextStep.hint && (
+                    <p className="chat-text text-[0.875rem] text-muted" dir="auto" data-testid="chat-hint">
+                      {nextStep.hint}
+                    </p>
+                  )}
+                  {(nextStep.suggestion || nextStep.choices.length > 0 || nextStep.skippable) && (
+                    <div className="mt-1 flex flex-wrap gap-2" data-testid="chat-choices">
+                      {nextStep.suggestion && (
+                        <button type="button" className="secondary-button min-h-0 px-3 py-1.5 text-[0.875rem]" onClick={() => quick(`Title: ${nextStep.suggestion}`)}>
+                          Use “{nextStep.suggestion}”
+                        </button>
+                      )}
+                      {nextStep.choices.map((choice) => (
+                        <button key={choice} type="button" className="secondary-button min-h-0 px-3 py-1.5 text-[0.875rem]" onClick={() => quick(choiceMessage(choice))}>
+                          {choice}
+                        </button>
+                      ))}
+                      {nextStep.skippable && (
+                        <button type="button" className="min-h-0 px-3 py-1.5 text-[0.875rem] text-muted underline" onClick={() => quick(SKIP_MESSAGE)}>
+                          Skip for now
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {nextStep.in_form && (
+                    <p>
+                      <Link href={manual} className="text-link font-semibold">
+                        Open the form
+                      </Link>
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           <div className={sending !== null || info ? `mt-3 flex items-center gap-3 ${THEIRS}` : "sr-only"}>
             {sending !== null && <TypingDots />}
             <p role="status" className="text-[0.875rem] text-muted" data-testid="chat-progress">
@@ -367,57 +421,6 @@ function Chat({
             <div role="progressbar" aria-label="Required details filled in" aria-valuemin={0} aria-valuemax={nextStep.total} aria-valuenow={nextStep.done} className="h-2 overflow-hidden rounded-full bg-sand">
               <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.round((nextStep.done / nextStep.total) * 100)}%` }} />
             </div>
-          </div>
-        )}
-        {nextStep && nextStep.kind === "review" && (
-          <div className="rounded-large bg-accent-soft p-5" data-testid="chat-next">
-            <p className="font-serif text-[1.125rem] font-semibold text-accent">{CLOSING.heading}</p>
-            <p className="chat-text mt-1">{CLOSING.text}</p>
-            <p className="chat-text mt-2 text-[0.9375rem] text-muted">{nextStep.question}</p>
-            <p className="mt-3">
-              <Link href={`${manual}/review`} className="primary-button inline-flex items-center no-underline">
-                Review your listing
-              </Link>
-            </p>
-          </div>
-        )}
-        {nextStep && nextStep.kind === "required" && (
-          <div className="rounded-large bg-accent-soft p-5" data-testid="chat-next">
-            <p className="chat-text">
-              <strong className="text-accent">Next: </strong>
-              {nextStep.question}
-            </p>
-            {nextStep.hint && (
-              <p className="chat-text mt-1 text-[0.875rem] text-muted" data-testid="chat-hint">
-                {nextStep.hint}
-              </p>
-            )}
-            {(nextStep.suggestion || nextStep.choices.length > 0 || nextStep.skippable) && (
-              <div className="mt-3 flex flex-wrap gap-2" data-testid="chat-choices">
-                {nextStep.suggestion && (
-                  <button type="button" className="secondary-button min-h-0 px-3 py-1.5 text-[0.875rem]" onClick={() => quick(`Title: ${nextStep.suggestion}`)} disabled={sending !== null}>
-                    Use “{nextStep.suggestion}”
-                  </button>
-                )}
-                {nextStep.choices.map((choice) => (
-                  <button key={choice} type="button" className="secondary-button min-h-0 px-3 py-1.5 text-[0.875rem]" onClick={() => quick(choiceMessage(choice))} disabled={sending !== null}>
-                    {choice}
-                  </button>
-                ))}
-                {nextStep.skippable && (
-                  <button type="button" className="min-h-0 px-3 py-1.5 text-[0.875rem] text-muted underline" onClick={() => quick(SKIP_MESSAGE)} disabled={sending !== null}>
-                    Skip for now
-                  </button>
-                )}
-              </div>
-            )}
-            {nextStep.in_form && (
-              <p className="mt-2">
-                <Link href={manual} className="text-link font-semibold">
-                  Open the form
-                </Link>
-              </p>
-            )}
           </div>
         )}
         {summary.length > 0 && (
