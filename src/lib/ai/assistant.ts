@@ -75,3 +75,18 @@ export function readSession(value: unknown): AssistantSession | null {
   if (typeof session !== "object" || session === null || typeof session.id !== "string") return null;
   return Array.isArray(session.turns) && session.turns.every(isTurn) ? (session as AssistantSession) : null;
 }
+
+/** The assistant's first words, warm and leading: the Seller can say everything at once, in any of three ways of writing. */
+export const GREETING = [
+  "Assalam o Alaikum! I am here to help you get your listing ready, one easy step at a time.",
+  "Tell me about your property in your own words: what it is, where, how big, the price, the rooms, anything that comes to mind. English, Urdu and Roman Urdu are all fine. I will fill in the form for you and only ask about what is left.",
+  "Not sure what a term means? Just ask me, any time. Please do not type phone numbers or street addresses: those go in the form.",
+];
+export const EXAMPLE_MESSAGE = "3 bedroom flat in Clifton, 1800 sq ft, 4th floor with a lift, near a park, 4.5 crore";
+export const SKIP_MESSAGE = "Skip for now";
+export const CLOSING = {
+  heading: "Lovely, you are all set!",
+  text: "I have everything the listing needs. Have a look over it, confirm what I filled in, and publish when you are happy. On the review page I can also write your description for you.",
+};
+/** What a button sends: the tap is a message like any other, so the assistant answers it the same way. */
+export const choiceMessage = (choice: string): string => choice;

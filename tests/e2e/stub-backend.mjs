@@ -1235,8 +1235,8 @@ let lastDetailId = null;
 const pending = []; // responses held open by the hang mode
 // Story 5.8: one assistant session per Draft. Modes through /__assistant-mode; "hold" keeps a turn open until /__assistant-release.
 // Stories 5.9 and 5.10: what the Draft still needs; "extract" saves two fields to it, "review" says nothing required is missing.
-const nextStep = (kind, question, fields_asked = [], in_form = false) => ({ kind, question, fields_asked, optional: [], in_form });
-const ASSISTANT_MODES = ["extract", "review", "ok", "sources", "no_explanations", "error", "timeout", "budget_exhausted", "fallback", "lost", "rate_limited", "conflict", "hold", "forbidden", "open_conflict", "describe_fail"];
+const nextStep = (kind, question, fields_asked = [], in_form = false, extra = {}) => ({ kind, question, fields_asked, optional: [], in_form, hint: "", choices: [], suggestion: "", done: 0, total: 6, skippable: kind === "required" && !in_form, ...extra });
+const ASSISTANT_MODES = ["lead", "extract", "review", "ok", "sources", "no_explanations", "error", "timeout", "budget_exhausted", "fallback", "lost", "rate_limited", "conflict", "hold", "forbidden", "open_conflict", "describe_fail"];
 let assistantMode = "ok";
 let assistantSessions = new Map();
 let assistantRequests = [];
@@ -3054,6 +3054,8 @@ const server = createServer((req, res) => {
           session.next_step = nextStep("required", "Please choose the city in the form.", ["city"], true);
           session.summary = [{ field: "bedrooms", value: "5", confirmed: false }, { field: "asking_price", value: "60000000 PKR", confirmed: false }];
         }
+        if (assistantMode === "lead") session.next_step = nextStep("required", "What is the furnishing?", ["furnishing"], false, { hint: "Pick the closest one.", choices: ["unfurnished", "semi furnished", "furnished"], suggestion: "3 bedroom apartment for rent in Clifton", done: 3, total: 6 });
+        if (/^skip/i.test(body.message)) { turn.reply = "No problem at all. We can leave that for the form."; session.next_step = nextStep("required", "What price are you asking, in rupees?", ["asking_price"], false, { hint: "For example: 1.5 crore.", done: 3, total: 6 }); }
         if (assistantMode === "review") session.next_step = nextStep("review", "All required details are filled in. You can review your listing now.");
         session.turns.push(turn);
         // "lost": the turn is kept but its answer never reaches the browser.

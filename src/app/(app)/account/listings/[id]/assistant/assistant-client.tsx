@@ -9,6 +9,10 @@ import { TypingDots } from "@/components/chat/typing-dots";
 import { getApi } from "@/lib/http/api";
 import {
   ASSISTANT_FORBIDDEN,
+  CLOSING,
+  EXAMPLE_MESSAGE,
+  GREETING,
+  SKIP_MESSAGE,
   FAILED_OUTCOME_MESSAGES,
   KNOWLEDGE_NOTICE,
   MAX_MESSAGE,
@@ -20,6 +24,7 @@ import {
   SEND_CONFLICT,
   TURN_TIMEOUT_MS,
   appliedText,
+  choiceMessage,
   readNextStep,
   readSession,
   readSummary,
@@ -272,6 +277,13 @@ function Chat({
     }
   }
 
+  /** A tap on a suggested answer sends it like a typed message. */
+  function quick(message: string) {
+    if (busy.current) return;
+    box.current?.focus();
+    withNotice(() => void send(message));
+  }
+
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
@@ -289,10 +301,20 @@ function Chat({
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <section className="flex h-[34rem] min-h-[28rem] min-w-0 flex-col overflow-hidden rounded-large border border-line bg-surface shadow-[0_4px_24px_rgb(23_32_27/6%)] lg:h-[calc(100dvh-13.5rem)]" aria-label="Chat with the assistant">
         <div ref={scroller} role="log" aria-label="Conversation" tabIndex={0} className="min-h-0 flex-1 overflow-y-auto bg-bg/60 p-5">
-          <p className={`mb-4 ${THEIRS}`}>
-            Ask about property terms or tell the assistant about your property. It fills in your draft for you to check; it cannot publish it.
-            Do not type phone numbers, email addresses or street addresses: those go in the form.
-          </p>
+          <div className={`mb-4 grid gap-2 ${THEIRS}`} data-testid="chat-greeting">
+            {GREETING.map((line) => (
+              <p key={line} className="chat-text">
+                {line}
+              </p>
+            ))}
+            {turns.length === 0 && sending === null && (
+              <p>
+                <button type="button" className="secondary-button min-h-0 px-3 py-1.5 text-[0.875rem]" onClick={() => setText(EXAMPLE_MESSAGE)} data-testid="chat-example">
+                  Show me an example
+                </button>
+              </p>
+            )}
+          </div>
           <ol className="grid list-none gap-4 p-0">
             {turns.map((turn) => (
               <Turn key={turn.id} message={turn.message} turn={turn} />
@@ -337,16 +359,62 @@ function Chat({
         </div>
       </section>
       <aside className="grid gap-4 lg:sticky lg:top-24">
-        {nextStep && (
+        {nextStep && nextStep.total > 0 && (
+          <div className="card py-4" data-testid="chat-progress-card">
+            <p className="mb-2 text-[0.875rem] font-semibold text-accent">
+              {nextStep.done} of {nextStep.total} required details ready
+            </p>
+            <div role="progressbar" aria-label="Required details filled in" aria-valuemin={0} aria-valuemax={nextStep.total} aria-valuenow={nextStep.done} className="h-2 overflow-hidden rounded-full bg-sand">
+              <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.round((nextStep.done / nextStep.total) * 100)}%` }} />
+            </div>
+          </div>
+        )}
+        {nextStep && nextStep.kind === "review" && (
+          <div className="rounded-large bg-accent-soft p-5" data-testid="chat-next">
+            <p className="font-serif text-[1.125rem] font-semibold text-accent">{CLOSING.heading}</p>
+            <p className="chat-text mt-1">{CLOSING.text}</p>
+            <p className="chat-text mt-2 text-[0.9375rem] text-muted">{nextStep.question}</p>
+            <p className="mt-3">
+              <Link href={`${manual}/review`} className="primary-button inline-flex items-center no-underline">
+                Review your listing
+              </Link>
+            </p>
+          </div>
+        )}
+        {nextStep && nextStep.kind === "required" && (
           <div className="rounded-large bg-accent-soft p-5" data-testid="chat-next">
             <p className="chat-text">
-              <strong className="text-accent">{nextStep.kind === "review" ? "Ready to review: " : "Next: "}</strong>
+              <strong className="text-accent">Next: </strong>
               {nextStep.question}
             </p>
-            {(nextStep.kind === "review" || nextStep.in_form) && (
+            {nextStep.hint && (
+              <p className="chat-text mt-1 text-[0.875rem] text-muted" data-testid="chat-hint">
+                {nextStep.hint}
+              </p>
+            )}
+            {(nextStep.suggestion || nextStep.choices.length > 0 || nextStep.skippable) && (
+              <div className="mt-3 flex flex-wrap gap-2" data-testid="chat-choices">
+                {nextStep.suggestion && (
+                  <button type="button" className="secondary-button min-h-0 px-3 py-1.5 text-[0.875rem]" onClick={() => quick(`Title: ${nextStep.suggestion}`)} disabled={sending !== null}>
+                    Use “{nextStep.suggestion}”
+                  </button>
+                )}
+                {nextStep.choices.map((choice) => (
+                  <button key={choice} type="button" className="secondary-button min-h-0 px-3 py-1.5 text-[0.875rem]" onClick={() => quick(choiceMessage(choice))} disabled={sending !== null}>
+                    {choice}
+                  </button>
+                ))}
+                {nextStep.skippable && (
+                  <button type="button" className="min-h-0 px-3 py-1.5 text-[0.875rem] text-muted underline" onClick={() => quick(SKIP_MESSAGE)} disabled={sending !== null}>
+                    Skip for now
+                  </button>
+                )}
+              </div>
+            )}
+            {nextStep.in_form && (
               <p className="mt-2">
-                <Link href={nextStep.kind === "review" ? `${manual}/review` : manual} className="text-link font-semibold">
-                  {nextStep.kind === "review" ? "Review your listing" : "Open the form"}
+                <Link href={manual} className="text-link font-semibold">
+                  Open the form
                 </Link>
               </p>
             )}

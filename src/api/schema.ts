@@ -3238,6 +3238,18 @@ export interface components {
             optional: string[];
             /** @description True when only the manual form can set it. */
             in_form: boolean;
+            /** @description An example of how to answer, in friendly words. */
+            hint: string;
+            /** @description Answers to offer as buttons; each is sent as the Seller's message. */
+            choices: string[];
+            /** @description A title made from the Draft's facts, to accept with one tap. */
+            suggestion: string;
+            /** @description Required details filled in so far. */
+            done: number;
+            /** @description Required details the Draft needs in all. */
+            total: number;
+            /** @description True when the Seller may answer "Skip for now" to leave it for the form. */
+            skippable: boolean;
         };
         /**
          * @description * `required` - required

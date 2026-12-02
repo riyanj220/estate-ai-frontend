@@ -46,7 +46,7 @@ test("when nothing required is missing the assistant offers a review", async ({ 
   await start(page, request);
   await setMode(request, "review");
   await say(page, "That is everything");
-  await expect(next(page)).toContainText("Ready to review");
+  await expect(next(page)).toContainText("you are all set");
   await expect(next(page).getByRole("link", { name: "Review your listing" })).toBeVisible();
 });
 
