@@ -5682,6 +5682,10 @@ export interface components {
             understood: string;
             /** @description A question that would improve the search, if there is one. */
             question: string;
+            /** @description The soft wishes in English that `matches` were ranked by. */
+            meaning: string;
+            /** @description Up to 30 public Listings that satisfy the required filters, best meaning first; empty when there is no soft wish or ranking is unavailable. */
+            matches: components["schemas"]["PublicListingCard"][];
         };
         /**
          * @description * `interpreted` - interpreted

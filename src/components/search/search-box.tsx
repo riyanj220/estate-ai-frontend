@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAiNotice } from "@/components/ai/ai-notice";
+import { ListingCard } from "@/components/listing/listing-card";
 import { VoiceSearch } from "@/components/search/voice-search";
 import { getApi } from "@/lib/http/api";
 import { withCsrf } from "@/lib/http/csrf";
@@ -220,6 +221,19 @@ export function SearchBox({ path }: { path: string }) {
             </p>
           ))}
       </div>
+      {outcome.kind === "searched" && outcome.answer.matches.length > 0 && (
+        <div className="mt-5" data-testid="search-matches">
+          <h2 className="text-[1.0625rem] font-semibold">Best matches for what you described</h2>
+          <p className="hint mb-3" dir="auto">
+            Ranked by meaning: {outcome.answer.meaning}. Every one satisfies your filters; the full results are below.
+          </p>
+          <ul className="browse-grid" aria-label="Best matches">
+            {outcome.answer.matches.map((card) => (
+              <ListingCard key={card.listing.id} card={card} testId="match-card" />
+            ))}
+          </ul>
+        </div>
+      )}
       {notice}
     </section>
   );

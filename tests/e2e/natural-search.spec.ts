@@ -117,3 +117,13 @@ test("it says what it understood in the buyer's language and a follow-up sends t
   ]);
   void request;
 });
+
+test("soft wishes show the best matches by meaning above the full results", async ({ page, request }) => {
+  await request.get(`${STUB_URL}/__search-mode?value=matches`);
+  await firstSearch(page, "ghar jo shant ho");
+  const matches = page.getByTestId("search-matches");
+  await expect(matches).toContainText("Best matches for what you described");
+  await expect(matches).toContainText("quiet family friendly");
+  await expect(matches.getByTestId("match-card")).toHaveCount(1);
+  await expect(matches).toContainText("Quiet family house");
+});

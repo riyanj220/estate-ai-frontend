@@ -1563,8 +1563,8 @@ const server = createServer((req, res) => {
       }
       if (searchMode === "error") return json(500, envelope("server_error", "Internal detail that must not show."));
       const answer = searchMode === "fallback"
-        ? { status: "fallback", message: "Search by description is unavailable right now. Use the filters to search instead.", params: {}, unsupported: [], notices: [], understood: "", question: "" }
-        : { status: "interpreted", message: "", params: SEARCH_PARAMS, unsupported: ["near a metro station"], notices: ["Nearby facilities are seller-declared and not verified."], understood: "Ek ghar kharidna hai, parking aur park ke saath.", question: "Aapka budget kitna hai?" };
+        ? { status: "fallback", message: "Search by description is unavailable right now. Use the filters to search instead.", params: {}, unsupported: [], notices: [], understood: "", question: "", meaning: "", matches: [] }
+        : { status: "interpreted", message: "", params: SEARCH_PARAMS, unsupported: ["near a metro station"], notices: ["Nearby facilities are seller-declared and not verified."], understood: "Ek ghar kharidna hai, parking aur park ke saath.", question: "Aapka budget kitna hai?", meaning: "quiet family friendly", matches: searchMode === "matches" ? [PUBLIC_CARDS[1]] : [] };
       // "slow" leaves time to see the progress indicator.
       setTimeout(() => json(200, answer), searchMode === "slow" ? 1500 : 0);
     });
