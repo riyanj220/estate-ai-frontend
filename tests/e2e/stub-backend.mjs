@@ -1569,6 +1569,11 @@ const server = createServer((req, res) => {
       setTimeout(() => json(200, answer), searchMode === "slow" ? 1500 : 0);
     });
   }
+  if (url.pathname === "/api/v1/public/search/why" && req.method === "POST") {
+    res.setHeader("cache-control", "no-store");
+    if (req.headers["x-csrftoken"] !== `csrf-${csrfSeed}`) return json(403, envelope("forbidden", "CSRF check failed."));
+    return req.on("data", () => {}).on("end", () => json(200, { sentence: "A quiet street with a family friendly garden." }));
+  }
   if (url.pathname === "/__voice-mode") {
     voiceMode = url.searchParams.get("value") ?? "ok";
     return json(200, { voiceMode });

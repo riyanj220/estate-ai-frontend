@@ -126,4 +126,6 @@ test("soft wishes show the best matches by meaning above the full results", asyn
   await expect(matches).toContainText("quiet family friendly");
   await expect(matches.getByTestId("match-card")).toHaveCount(1);
   await expect(matches).toContainText("Quiet family house");
+  await matches.getByRole("button", { name: "Why this match?" }).click();
+  await expect(matches.getByTestId("match-why")).toContainText("A quiet street with a family friendly garden.");
 });

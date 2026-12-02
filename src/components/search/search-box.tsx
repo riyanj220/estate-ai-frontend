@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAiNotice } from "@/components/ai/ai-notice";
 import { ListingCard } from "@/components/listing/listing-card";
+import { MatchWhy } from "@/components/search/match-why";
 import { VoiceSearch } from "@/components/search/voice-search";
 import { getApi } from "@/lib/http/api";
 import { withCsrf } from "@/lib/http/csrf";
@@ -229,7 +230,9 @@ export function SearchBox({ path }: { path: string }) {
           </p>
           <ul className="browse-grid" aria-label="Best matches">
             {outcome.answer.matches.map((card) => (
-              <ListingCard key={card.listing.id} card={card} testId="match-card" />
+              <ListingCard key={card.listing.id} card={card} testId="match-card">
+                <MatchWhy listingId={card.listing.id} meaning={outcome.answer.meaning} />
+              </ListingCard>
             ))}
           </ul>
         </div>

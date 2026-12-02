@@ -2597,6 +2597,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/search/why": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Why a Listing matched what the buyer described
+         * @description Public; needs `X-CSRFToken`. Body: `listing_id` and `meaning` (the `meaning` of an `interpret_search` answer). Answers with the sentence of the Listing's public description closest to that meaning, or an empty one. Uses the search limits (`429` with `Retry-After`). `404 not_found` for a Listing that is not public.
+         */
+        post: operations["explain_search_match"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reference/amenities": {
         parameters: {
             query?: never;
@@ -6015,6 +6035,15 @@ export interface components {
              * @description A WebM, Ogg, MP4 (M4A) or WAV recording of up to 2 MB (2,097,152 bytes).
              */
             audio: string;
+        };
+        Why: {
+            /** @description The sentence of the Listing's description closest to the wish; may be empty. */
+            sentence: string;
+        };
+        WhyRequestRequest: {
+            /** Format: uuid */
+            listing_id: string;
+            meaning: string;
         };
         _AgencySummary: {
             /** Format: uuid */
@@ -17980,6 +18009,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `throttled` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    explain_search_match: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhyRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description The closest sentence */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Why"];
+                };
+            };
+            /** @description `validation_error` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `forbidden`: CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description `not_found` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
                 };
             };
             /** @description `throttled` */
