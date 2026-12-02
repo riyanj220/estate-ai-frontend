@@ -19,6 +19,7 @@ export const DESCRIPTION_OUTCOMES: Record<string, string> = {
   fallback: "The assistant is unavailable right now. Write the description yourself or try again later.",
   timeout: "The assistant took too long. Write the description yourself or try again.",
   budget_exhausted: "Today's AI capacity is used up. Write the description yourself or try again tomorrow.",
+  busy: "The AI is a little busy for a moment. Wait a few seconds and try again, or write the description yourself.",
 };
 export const WRITE_YOURSELF = "You can write the description yourself.";
 export const DESCRIPTION_OWN = "You have your own description. Writing a new one replaces it.";

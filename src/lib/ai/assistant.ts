@@ -18,6 +18,7 @@ export const FAILED_OUTCOME_MESSAGES: Record<Exclude<TurnOutcome, "success">, st
   error: "The assistant is unavailable right now. Try again, or continue with the manual form.",
   timeout: "The assistant took too long. Try again, or continue with the manual form.",
   budget_exhausted: "Today's AI capacity is used up. Continue with the manual form or try again tomorrow.",
+  busy: "The assistant is a little busy for a moment. Wait a few seconds and press Send again: your message is kept.",
 };
 export const NO_EXPLANATIONS = "Explanations are unavailable right now, so this reply has no sources.";
 export const KNOWLEDGE_NOTICE = "General information only. It does not verify any approval, title or possession.";

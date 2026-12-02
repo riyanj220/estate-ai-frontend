@@ -55,3 +55,11 @@ test("Skip for now is answered kindly and the next question follows", async ({ p
   await expect(page.getByTestId("chat-next")).toContainText("What price are you asking");
   await expect.poll(() => sentMessages(request)).toContain("Skip for now");
 });
+
+test("a busy provider is told kindly and the message is kept to send again", async ({ page, request }) => {
+  await start(page, request, "busy");
+  await message(page).fill("3 bedroom flat in Clifton");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByTestId("chat-problem")).toContainText("a little busy for a moment");
+  await expect(message(page)).toHaveValue("3 bedroom flat in Clifton");
+});

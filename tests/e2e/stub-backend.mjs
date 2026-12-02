@@ -1236,7 +1236,7 @@ const pending = []; // responses held open by the hang mode
 // Story 5.8: one assistant session per Draft. Modes through /__assistant-mode; "hold" keeps a turn open until /__assistant-release.
 // Stories 5.9 and 5.10: what the Draft still needs; "extract" saves two fields to it, "review" says nothing required is missing.
 const nextStep = (kind, question, fields_asked = [], in_form = false, extra = {}) => ({ kind, question, fields_asked, optional: [], in_form, hint: "", choices: [], suggestion: "", done: 0, total: 6, skippable: kind === "required" && !in_form, ...extra });
-const ASSISTANT_MODES = ["lead", "extract", "review", "ok", "sources", "no_explanations", "error", "timeout", "budget_exhausted", "fallback", "lost", "rate_limited", "conflict", "hold", "forbidden", "open_conflict", "describe_fail"];
+const ASSISTANT_MODES = ["busy", "lead", "extract", "review", "ok", "sources", "no_explanations", "error", "timeout", "budget_exhausted", "fallback", "lost", "rate_limited", "conflict", "hold", "forbidden", "open_conflict", "describe_fail"];
 let assistantMode = "ok";
 let assistantSessions = new Map();
 let assistantRequests = [];
@@ -3038,7 +3038,7 @@ const server = createServer((req, res) => {
       if (stored) return json(200, { outcome: "success", message: "", turn: stored, next_step: session.next_step, summary: session.summary ?? [] });
       if (assistantMode === "rate_limited") return throttled();
       if (assistantMode === "conflict") return json(409, envelope("conflict", "Raw server text."));
-      if (["error", "timeout", "budget_exhausted", "fallback"].includes(assistantMode)) return json(200, { outcome: assistantMode, message: "Raw server text.", turn: null, next_step: null });
+      if (["error", "timeout", "budget_exhausted", "fallback", "busy"].includes(assistantMode)) return json(200, { outcome: assistantMode, message: "Raw server text.", turn: null, next_step: null });
       const answer = () => {
         const sources = assistantMode === "sources" ? [{ title: "Marla", source: "Measures", version: 1 }] : [];
         // Markup in a reply must stay text.

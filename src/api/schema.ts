@@ -4736,9 +4736,10 @@ export interface components {
          *     * `error` - error
          *     * `timeout` - timeout
          *     * `budget_exhausted` - budget_exhausted
+         *     * `busy` - busy
          * @enum {string}
          */
-        OutcomeEnum: "success" | "fallback" | "error" | "timeout" | "budget_exhausted";
+        OutcomeEnum: "success" | "fallback" | "error" | "timeout" | "budget_exhausted" | "busy";
         OwnClosure: {
             can_submit: boolean;
             /** @description The latest request. */
