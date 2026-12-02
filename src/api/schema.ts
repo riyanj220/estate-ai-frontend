@@ -5678,6 +5678,10 @@ export interface components {
             /** @description Parts of the request that were not searched for, in the buyer's words. */
             unsupported: string[];
             notices: string[];
+            /** @description One sentence of what was searched for, in the language the buyer used. */
+            understood: string;
+            /** @description A question that would improve the search, if there is one. */
+            question: string;
         };
         /**
          * @description * `interpreted` - interpreted
@@ -5688,6 +5692,8 @@ export interface components {
         SearchRequestRequest: {
             /** @description The request in the buyer's words, at most 500 characters. */
             query: string;
+            /** @description The request this one changes ('cheaper', 'one more bedroom'), if any: the answer then holds all the criteria that now apply. At most the same length. */
+            previous?: string;
         };
         SecondFactor: {
             enrolled: boolean;

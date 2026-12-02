@@ -27,6 +27,10 @@ export function SearchBox({ path }: { path: string }) {
   const { withNotice, notice } = useAiNotice();
   const input = useRef<HTMLInputElement>(null);
   const running = useRef(false);
+  // The request the next one refines ("cheaper", "one more bedroom"); null when the next search starts afresh.
+  const refining = useRef<string | null>(null);
+  const lastQuery = useRef("");
+  const [isRefining, setRefining] = useState(false);
   const [working, setWorking] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>({ kind: "idle" });
   const [empty, setEmpty] = useState(false);
@@ -71,6 +75,22 @@ export function SearchBox({ path }: { path: string }) {
 
   const fail = (message: string, unsupported: string[] = []) => setOutcome({ kind: "failed", message, unsupported });
 
+  function refine() {
+    refining.current = lastQuery.current;
+    setRefining(true);
+    if (input.current) input.current.value = "";
+    input.current?.focus();
+  }
+
+  function startOver() {
+    refining.current = null;
+    setRefining(false);
+    if (input.current) input.current.value = "";
+    keep("");
+    setOutcome({ kind: "idle" });
+    input.current?.focus();
+  }
+
   async function search(query: string) {
     if (running.current) return;
     running.current = true;
@@ -80,12 +100,15 @@ export function SearchBox({ path }: { path: string }) {
       const api = await getApi();
       // Longer than the server's own 12 second limit on the AI call.
       const { data, response } = await withCsrf((csrf) =>
-        withTimeout((signal) => api.POST("/api/v1/public/search", { body: { query }, headers: { "X-CSRFToken": csrf }, signal })),
+        withTimeout((signal) => api.POST("/api/v1/public/search", { body: refining.current ? { query, previous: refining.current } : { query }, headers: { "X-CSRFToken": csrf }, signal })),
       );
       if (!response.ok) return fail(`${failureMessage(response.status, response.headers.get("Retry-After"))} ${USE_FILTERS}`);
       const answer = readSearchAnswer(data);
       if (!answer) return fail(`${REJECTED_ERROR} ${USE_FILTERS}`);
       if (!answer.interpreted) return fail(answer.message || `${REJECTED_ERROR} ${USE_FILTERS}`, answer.unsupported);
+      lastQuery.current = query;
+      refining.current = null;
+      setRefining(false);
       setOutcome({ kind: "searched", answer });
       router.push(browseHref(path, answer.params), { scroll: false });
     } catch (error) {
@@ -116,7 +139,7 @@ export function SearchBox({ path }: { path: string }) {
             <label className="mb-0 text-[1.0625rem]" htmlFor="search-text">Describe what you are looking for</label>
           </div>
           <p className="hint mb-3.5" id="search-hint">
-            For example: house for sale in Clifton under 5 crore, at least 4 bedrooms, near a park.
+            For example: house for sale in Clifton under 5 crore, at least 4 bedrooms, near a park. English, Urdu and Roman Urdu both work.
           </p>
           {empty && (
             <p className="field-error" id="search-error">
@@ -128,7 +151,8 @@ export function SearchBox({ path }: { path: string }) {
             ref={input}
             id="search-text"
             type="text"
-            placeholder="Type here what you want…"
+            placeholder={isRefining ? "Change something: cheaper, one more bedroom…" : "Type here what you want…"}
+            dir="auto"
             className="search-glass order-1 w-auto flex-[1_1_18rem] placeholder:text-muted max-[641px]:basis-full"
             maxLength={SEARCH_MAX_CHARS}
             autoComplete="off"
@@ -152,6 +176,26 @@ export function SearchBox({ path }: { path: string }) {
           </p>
         )}
         {outcome.kind === "failed" && <p data-testid="search-fallback">{outcome.message}</p>}
+        {outcome.kind === "searched" && outcome.answer.understood && (
+          <p data-testid="search-understood-sentence" dir="auto" className="text-ink!">
+            <span className="font-semibold">We understood:</span> {outcome.answer.understood}
+          </p>
+        )}
+        {outcome.kind === "searched" && outcome.answer.question && (
+          <p data-testid="search-question" dir="auto">
+            {outcome.answer.question}
+          </p>
+        )}
+        {outcome.kind === "searched" && (
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            <button type="button" className="secondary-button min-h-0 px-3 py-1.5 text-sm" onClick={refine} data-testid="search-refine">
+              Change this search
+            </button>
+            <button type="button" className="secondary-button min-h-0 px-3 py-1.5 text-sm" onClick={startOver}>
+              Start over
+            </button>
+          </p>
+        )}
         {outcome.kind === "searched" && (
           <p data-testid="search-understood">
             {outcome.answer.params.size > 0

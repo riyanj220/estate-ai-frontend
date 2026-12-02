@@ -17,7 +17,7 @@ const requests = async (page: Page) => (await (await page.request.get(`${STUB_UR
 
 async function search(page: Page, text: string) {
   await input(page).fill(text);
-  await box(page).getByRole("button", { name: "Search" }).click();
+  await box(page).getByRole("button", { name: "Search", exact: true }).click();
 }
 
 /** The one-time external-service notice comes first. */
@@ -91,11 +91,29 @@ for (const [mode, message] of [
 
 test("an empty request and a declined notice send nothing", async ({ page }) => {
   await page.goto("/listings");
-  await box(page).getByRole("button", { name: "Search" }).click();
+  await box(page).getByRole("button", { name: "Search", exact: true }).click();
   await expect(box(page)).toContainText("Describe what you are looking for.");
   await expectNoViolations(page, "empty");
   await search(page, QUERY);
   await page.getByTestId("ai-notice").getByRole("button", { name: "Not now" }).click();
   expect(await requests(page)).toHaveLength(0);
   await expect(input(page)).toHaveValue(QUERY);
+});
+
+test("it says what it understood in the buyer's language and a follow-up sends the earlier request", async ({ page, request }) => {
+  await firstSearch(page, "ghar kharidna hai parking ke saath");
+  await expect(page.getByTestId("search-understood-sentence")).toContainText("Ek ghar kharidna hai");
+  await expect(page.getByTestId("search-understood-sentence")).toHaveAttribute("dir", "auto");
+  await expect(page.getByTestId("search-question")).toContainText("Aapka budget kitna hai?");
+
+  await page.getByTestId("search-refine").click();
+  await expect(input(page)).toHaveValue("");
+  await search(page, "thora sasta");
+  await expect(page.getByTestId("search-understood-sentence")).toBeVisible();
+  const sent = await requests(page);
+  expect(sent.map((r: { body: unknown }) => r.body)).toEqual([
+    { query: "ghar kharidna hai parking ke saath" },
+    { query: "thora sasta", previous: "ghar kharidna hai parking ke saath" },
+  ]);
+  void request;
 });

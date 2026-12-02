@@ -8,6 +8,10 @@ export type SearchAnswer = {
   params: URLSearchParams;
   unsupported: string[];
   notices: string[];
+  /** One sentence of what was searched for, in the language the buyer used; "" when there is none. */
+  understood: string;
+  /** A question that would improve the search; "" when there is none. */
+  question: string;
 };
 
 const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string" && item !== "") : []);
@@ -28,5 +32,7 @@ export function readSearchAnswer(data: unknown): SearchAnswer | null {
     params,
     unsupported: texts(body.unsupported),
     notices: texts(body.notices),
+    understood: typeof body.understood === "string" ? body.understood : "",
+    question: typeof body.question === "string" ? body.question : "",
   };
 }
