@@ -60,6 +60,7 @@ test("by keyboard: Escape and Not now start nothing and keep the notice; Continu
   expect(await stored(page)).toBeNull();
 
   await page.keyboard.press("Enter");
+  await expect(notNow).toBeFocused(); // the dialog has taken focus before Tab moves it
   await page.keyboard.press("Tab");
   await expect(dialog(page).getByRole("button", { name: "Continue" })).toBeFocused();
   await page.keyboard.press("Enter");

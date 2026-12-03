@@ -346,7 +346,7 @@ export function ListingsClient({ admin }: { admin: boolean }) {
                 aria-selected={status === active}
                 aria-controls="listings-panel"
                 tabIndex={status === active ? 0 : -1}
-                className="min-h-10 cursor-pointer rounded-xl px-4 py-2 text-[0.875rem] font-semibold text-muted transition-colors hover:bg-bg hover:text-text aria-selected:bg-accent aria-selected:text-white aria-selected:shadow-xs"
+                className="min-h-10 cursor-pointer rounded-xl px-4 py-2 text-[0.875rem] font-semibold text-muted hover:bg-bg hover:text-text aria-selected:bg-accent aria-selected:text-white aria-selected:shadow-xs"
                 data-testid={`tab-${status}`}
                 onClick={() => choose(status)}
               >

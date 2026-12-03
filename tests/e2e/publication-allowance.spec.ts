@@ -205,8 +205,12 @@ test("a hung request times out into the failure state with Retry", async ({ page
   await page.clock.install();
   await page.goto(PAGE);
   await expect(page.getByTestId("profile-loading")).toBeVisible();
-  await page.clock.runFor(21_000);
-  await expect(retryButton(page)).toBeVisible();
+  // On a loaded runner the request (and its 20 second timer) may start only after the first jump of the paused clock, so jump
+  // again until the timeout has fired.
+  await expect(async () => {
+    await page.clock.runFor(21_000);
+    await expect(retryButton(page)).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await expect(page.getByTestId("allowance-summary")).toHaveCount(0);
 });
 

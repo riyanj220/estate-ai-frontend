@@ -50,6 +50,9 @@ export function useAiNotice(): { withNotice: (start: () => void) => void; notice
 
   /** Every way out ends here (the buttons, and Escape through the platform's own close). */
   function onClose() {
+    // The close event is queued: one from an earlier opening can arrive after the notice has been opened again (fast keys on a
+    // busy machine). It must not drop the feature the open notice is waiting to start.
+    if (dialog.current?.open) return;
     const start = dialog.current?.returnValue === "continue" ? waiting.current : null;
     waiting.current = null;
     opener.current?.focus();
