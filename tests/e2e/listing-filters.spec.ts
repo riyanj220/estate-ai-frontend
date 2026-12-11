@@ -45,7 +45,9 @@ test("filters combine into a clean address, show as removable and clear again @s
   await expect(cards(page)).toContainText("Corner house with garden");
   await expect.poll(() => query(page)).toBe(`?purpose=sale,rent&category=house&asking_price_min=1000&asking_price_max=2000000&city=${KARACHI}&amenities=elevator`);
   const { requests } = await (await request.get(`${STUB_URL}/__public-requests`)).json();
-  expect(decodeURIComponent(requests.at(-1).path)).toContain("purpose=sale,rent");
+  // the last read of the list: a listing page that the browser fetches ahead of a click is another request
+  const lists = requests.filter((entry: { path: string }) => entry.path.includes("/api/v1/public/listings?"));
+  expect(decodeURIComponent(lists.at(-1).path)).toContain("purpose=sale,rent");
 
   // The panel shows what is applied.
   await expect(panel(page).locator("summary")).toHaveText("Filters (7 active)");
