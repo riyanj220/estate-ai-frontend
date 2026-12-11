@@ -46,7 +46,8 @@ export function ConversationList() {
   useLiveEvents(
     state.kind === "ready",
     (event) => {
-      if (event.type !== "support.updated") refresh();
+      // not for typing or a deletion: neither changes what the list shows
+      if (event.type === "ready" || event.type === "message.created") refresh();
     },
     refresh, // a read answers 401 if the session really is gone
   );

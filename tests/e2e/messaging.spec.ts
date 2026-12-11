@@ -276,3 +276,50 @@ test("a Visitor is sent to sign in from the inbox, and an administrator has no l
   await expect(page.getByRole("heading", { level: 1, name: "Corner house with garden" })).toBeVisible();
   await expect(messagesLink(page)).toHaveCount(0);
 });
+
+test("the other side typing is shown, and one's own typing is signalled sparingly", async ({ page, request }) => {
+  await openThread(page, request);
+  await expect.poll(async () => (await liveStats(request)).open).toBe(1);
+  await request.get(`${STUB_URL}/__messaging-typing`);
+  await expect(page.getByTestId("typing")).toContainText("Sunrise Estates is typing…");
+  // their message arrives: the line goes at once
+  await request.get(`${STUB_URL}/__messaging-reply?body=Tomorrow&announce=1`);
+  await expect(page.getByTestId("typing")).toHaveText("");
+
+  const count = async () => (await (await request.get(`${STUB_URL}/__messaging-typing-count`)).json()).count as number;
+  const before = await count();
+  await page.getByLabel("Reply").pressSequentially("See you tomorrow", { delay: 20 });
+  await expect.poll(count).toBe(before + 1); // many keys, one signal
+});
+
+test("deleting one's own message asks first, and a deletion by the other side shows at once", async ({ page, request }) => {
+  await openThread(page, request);
+  await expect.poll(async () => (await liveStats(request)).open).toBe(1);
+  await request.get(`${STUB_URL}/__messaging-reply?body=Tomorrow&announce=1`);
+  const messages = page.getByTestId("messages").getByRole("listitem");
+  await expect(messages).toHaveCount(2);
+  // only one's own can be deleted
+  await expect(messages.nth(1).getByRole("button")).toHaveCount(0);
+  await messages.nth(0).getByRole("button", { name: /^Delete message/ }).click();
+  await messages.nth(0).getByRole("button", { name: "Cancel" }).click();
+  await expect(messages.nth(0)).toContainText("Hello");
+  await messages.nth(0).getByRole("button", { name: /^Delete message/ }).click();
+  await messages.nth(0).getByRole("button", { name: "Yes, delete" }).click();
+  await expect(messages.nth(0)).toContainText("This message was deleted");
+  await expect(messages.nth(0)).not.toContainText("Hello");
+
+  await request.get(`${STUB_URL}/__messaging-delete?seq=2`);
+  await expect(messages.nth(1)).toContainText("This message was deleted");
+  await expect(messages.nth(1)).not.toContainText("Tomorrow");
+  await expectNoViolations(page, "deleted messages");
+});
+
+test("deleting a chat asks first, then it leaves the inbox", async ({ page, request }) => {
+  await openThread(page, request);
+  await page.getByRole("button", { name: "Delete chat" }).click();
+  await expect(page.getByTestId("delete-chat-confirm")).toContainText("Sunrise Estates keeps their copy");
+  await expectNoViolations(page, "delete chat confirm");
+  await page.getByRole("button", { name: "Yes, delete chat" }).click();
+  await expect(page).toHaveURL(`${APP_URL}${INBOX}`);
+  await expect(page.getByTestId("inbox-empty")).toBeVisible();
+});

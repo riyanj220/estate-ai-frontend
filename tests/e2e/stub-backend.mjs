@@ -1517,6 +1517,7 @@ const searchPublic = (params, cards = PUBLIC_CARDS, extra = PUBLIC_EXTRA) => {
 // The fake `/ws` (Stories 7.2 and 7.3): a real WebSocket handshake and server-to-client text frames, as the backend sends them.
 // Modes through /__live-mode ("off" refuses the handshake), /__live-drop cuts the sockets, /__live-close ends them with a code.
 let liveMode = "ok";
+let typingSignals = 0;
 let liveSockets = new Set();
 let liveStats = { opened: 0, fromClient: 0 };
 const frame = (opcode, payload) => Buffer.concat([Buffer.from([0x80 | opcode, payload.length]), payload]); // for payloads under 126 bytes
@@ -1828,6 +1829,19 @@ const server = createServer((req, res) => {
     }));
     return json(200, {});
   }
+  // The other side is writing; the other side deletes their Message number `seq`; how often "typing" was sent.
+  if (url.pathname === "/__messaging-typing") {
+    liveSockets.forEach((socket) => socket.write(textFrame({ type: "conversation.typing", conversation_id: conversations[0].id })));
+    return json(200, {});
+  }
+  if (url.pathname === "/__messaging-delete") {
+    const seq = Number(url.searchParams.get("seq"));
+    conversations[0].messages[seq - 1].deleted = true;
+    const messageId = `00000000-0000-4000-e000-${String(seq).padStart(12, "0")}`;
+    liveSockets.forEach((socket) => socket.write(textFrame({ type: "message.deleted", conversation_id: conversations[0].id, message_id: messageId, seq })));
+    return json(200, {});
+  }
+  if (url.pathname === "/__messaging-typing-count") return json(200, { count: typingSignals });
   if (url.pathname === "/__messaging-reply") {
     conversations[0].messages.push({ body: url.searchParams.get("body"), mine: false, key: null });
     // `announce`: tell the open sockets, as a saved Message does; without it the event is "missed".
@@ -1881,7 +1895,8 @@ const server = createServer((req, res) => {
       id: `00000000-0000-4000-e000-${String(index + 1).padStart(12, "0")}`,
       conversation_id: entry.id,
       seq: index + 1,
-      body: message.body,
+      body: message.deleted ? "" : message.body,
+      deleted: Boolean(message.deleted),
       mine: message.mine,
       client_message_id: message.key,
       created_at: "2026-11-27T10:00:00Z",
@@ -1900,6 +1915,26 @@ const server = createServer((req, res) => {
       return json(200, { results: found.messages.map((message, index) => wire(found, message, index)).filter((message) => message.seq > after), has_more: false });
     }
     if (req.headers["x-csrftoken"] !== `csrf-${csrfSeed}`) return json(403, envelope("forbidden", "CSRF check failed."));
+    const empty = () => {
+      res.writeHead(204);
+      return res.end();
+    };
+    if (req.method === "DELETE") {
+      if (!found) return json(404, envelope("not_found", "Not found."));
+      const messageId = url.pathname.split("/")[6];
+      if (!messageId) {
+        conversations = conversations.filter((item) => item !== found);
+        return empty();
+      }
+      const at = found.messages.findIndex((_, index) => wire(found, _, index).id === messageId);
+      if (at < 0 || !found.messages[at].mine) return json(404, envelope("not_found", "Not found."));
+      found.messages[at].deleted = true;
+      return json(200, wire(found, found.messages[at], at));
+    }
+    if (tail === "typing") {
+      typingSignals += 1;
+      return empty();
+    }
     let raw = "";
     req.on("data", (chunk) => (raw += chunk));
     return req.on("end", () => {
@@ -4868,6 +4903,7 @@ const server = createServer((req, res) => {
     conversations = [];
     messagingMode = "ok";
     messagingRequests = [];
+    typingSignals = 0;
     cutLive(0);
     liveMode = "ok";
     liveStats = { opened: 0, fromClient: 0 };

@@ -190,3 +190,59 @@ export async function markRead(conversationId: string, seq: number): Promise<boo
     return false;
   }
 }
+
+export const DELETED_TEXT = "This message was deleted";
+/** How often "typing" is sent while someone writes, and how long it is shown after the last one heard. */
+export const TYPING_EVERY_MS = 3000;
+export const TYPING_SHOWN_MS = 5000;
+
+/** Tells the other side that the caller is writing. A miss does not matter, so nothing is reported. */
+export async function signalTyping(conversationId: string): Promise<void> {
+  try {
+    const api = await getApi();
+    await withCsrf((csrf) =>
+      withTimeout((signal) =>
+        api.POST("/api/v1/conversations/{conversation_id}/typing", { params: { path: { conversation_id: conversationId } }, headers: { "X-CSRFToken": csrf }, signal }),
+      ),
+    );
+  } catch {
+    // the indicator is a nicety
+  }
+}
+
+/** Deletes one of the caller's own Messages for both sides. */
+export async function deleteMessage(conversationId: string, messageId: string): Promise<{ kind: "ok"; message: Message } | Failed> {
+  try {
+    const api = await getApi();
+    const { data, error, response } = await withCsrf((csrf) =>
+      withTimeout((signal) =>
+        api.DELETE("/api/v1/conversations/{conversation_id}/messages/{message_id}", {
+          params: { path: { conversation_id: conversationId, message_id: messageId } },
+          headers: { "X-CSRFToken": csrf },
+          signal,
+        }),
+      ),
+    );
+    if (response.ok && data) return { kind: "ok", message: data };
+    return failed(response.status, error, response.headers.get("Retry-After"));
+  } catch (error) {
+    return { kind: "failed", message: thrownMessage(error) };
+  }
+}
+
+/** Removes the chat from the caller's own view; the other side keeps it. */
+export async function deleteChat(conversationId: string): Promise<{ kind: "ok" } | Failed> {
+  try {
+    const api = await getApi();
+    const { error, response } = await withCsrf((csrf) =>
+      withTimeout((signal) =>
+        api.DELETE("/api/v1/conversations/{conversation_id}", { params: { path: { conversation_id: conversationId } }, headers: { "X-CSRFToken": csrf }, signal }),
+      ),
+    );
+    if (!response.ok) return failed(response.status, error, response.headers.get("Retry-After"));
+    window.dispatchEvent(new Event(UNREAD_CHANGED)); // the inbox and the header count read again
+    return { kind: "ok" };
+  } catch (error) {
+    return { kind: "failed", message: thrownMessage(error) };
+  }
+}

@@ -1,17 +1,34 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bubble } from "@/components/chat/bubble";
 import { MessageForm } from "@/components/messaging/message-form";
 import { ReportConversation } from "@/components/messaging/report-conversation";
+import { ThreadMessages } from "@/components/messaging/thread-messages";
 import { useLiveEvents } from "@/lib/messaging/live";
-import { INBOX_PATH, READ_ONLY_NOTES, conversationPath, fetchThread, listingHeading, markRead, mergeMessages, resumeSeq, sendReply, type Message, type Thread } from "@/lib/messaging/messaging";
+import {
+  INBOX_PATH,
+  READ_ONLY_NOTES,
+  TYPING_EVERY_MS,
+  TYPING_SHOWN_MS,
+  conversationPath,
+  deleteChat,
+  deleteMessage,
+  fetchThread,
+  listingHeading,
+  markRead,
+  mergeMessages,
+  resumeSeq,
+  sendReply,
+  signalTyping,
+  type Message,
+  type Thread,
+} from "@/lib/messaging/messaging";
 import { BROWSE_PATH } from "@/lib/listing/public-listings";
 import { ProfileLoadState, useResourceLoad, type ProfileFetch } from "@/lib/account/use-profile-load";
 
 const HEADING_ID = "conversation-title";
-const sentAt = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Karachi" });
 
 async function load(id: string): Promise<ProfileFetch<Thread>> {
   const result = await fetchThread(id);
@@ -31,6 +48,26 @@ export function ConversationClient({ id }: { id: string }) {
   });
   const [latest, setLatest] = useState<Thread | null>(null);
   const [notice, setNotice] = useState("");
+  const router = useRouter();
+  const [typing, setTyping] = useState(false);
+  const typingTimer = useRef<number | undefined>(undefined);
+  const typedAt = useRef(0);
+  const [leaving, setLeaving] = useState<"no" | "asking" | "deleting">("no");
+  useEffect(() => () => window.clearTimeout(typingTimer.current), []);
+
+  function showTyping(on: boolean) {
+    window.clearTimeout(typingTimer.current);
+    setTyping(on);
+    if (on) typingTimer.current = window.setTimeout(() => setTyping(false), TYPING_SHOWN_MS);
+  }
+
+  /** At most one "typing" every few seconds, however fast the keys go. */
+  function onType() {
+    const now = Date.now();
+    if (now - typedAt.current < TYPING_EVERY_MS) return;
+    typedAt.current = now;
+    void signalTyping(id);
+  }
 
   const first = state.kind === "ready" ? state.profile : null;
   const thread = first && {
@@ -72,10 +109,43 @@ export function ConversationClient({ id }: { id: string }) {
   const live = useLiveEvents(
     Boolean(thread),
     (event) => {
-      if (event.type === "ready" || (event.type === "message.created" && event.conversation_id === id)) catchUp();
+      if (event.type === "ready") return catchUp();
+      if (event.type === "support.updated" || event.conversation_id !== id) return;
+      if (event.type === "conversation.typing") return showTyping(true);
+      if (event.type === "message.deleted") return showDeleted(event.message_id);
+      showTyping(false); // what was being typed has arrived (or one's own was sent)
+      catchUp();
     },
     catchUp, // the read answers 401 if the session really is gone
   );
+
+  function showDeleted(messageId: string) {
+    const found = held.current.find((message) => message.id === messageId);
+    if (!found || !thread) return;
+    const gone = { ...found, body: "", deleted: true };
+    held.current = mergeMessages(held.current, [gone]);
+    const { conversation: head } = thread;
+    setLatest((shown) => ({ conversation: shown?.conversation ?? head, messages: mergeMessages(shown?.messages ?? [], [gone]) }));
+  }
+
+  async function removeMessage(message: Message) {
+    const result = await deleteMessage(id, message.id);
+    if (result.kind === "gone") return sessionGone();
+    if (result.kind === "failed") return setNotice(result.message);
+    showDeleted(message.id);
+    setNotice("Message deleted.");
+  }
+
+  async function removeChat() {
+    setLeaving("deleting");
+    const result = await deleteChat(id);
+    if (result.kind === "gone") return sessionGone();
+    if (result.kind === "failed") {
+      setLeaving("no");
+      return setNotice(result.message);
+    }
+    router.push(INBOX_PATH);
+  }
 
   /** Fetches what came after the newest Message on screen, and the header as it reads now. */
   async function update(quiet = false, announce = false): Promise<void> {
@@ -119,7 +189,7 @@ export function ConversationClient({ id }: { id: string }) {
   useEffect(() => {
     const box = scroller.current;
     if (box) box.scrollTop = box.scrollHeight;
-  }, [count]);
+  }, [count, typing]);
 
   const conversation = thread?.conversation;
   const who = conversation?.counterpart_name ?? "Deleted user";
@@ -147,12 +217,28 @@ export function ConversationClient({ id }: { id: string }) {
               View listing
             </Link>
           )}
+          {thread && leaving === "no" && (
+            <button type="button" className="secondary-button min-h-9 px-3.5 py-1 text-[0.8125rem]" onClick={() => setLeaving("asking")}>
+              Delete chat
+            </button>
+          )}
           <Link href={INBOX_PATH} className="text-link inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 font-medium hover:bg-accent-soft">
             <span aria-hidden="true" className="min-[862px]:hidden">←</span>
             All messages
           </Link>
         </div>
       </header>
+      {leaving !== "no" && (
+        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-sand px-5 py-3 text-[0.875rem]" data-testid="delete-chat-confirm">
+          <p className="mr-auto">Delete this chat for you? {who} keeps their copy.</p>
+          <button type="button" className="primary-button m-0 min-h-9 px-3.5 py-1 text-[0.8125rem]" aria-disabled={leaving === "deleting" ? true : undefined} onClick={() => leaving === "asking" && void removeChat()}>
+            {leaving === "deleting" ? "Deleting…" : "Yes, delete chat"}
+          </button>
+          <button type="button" className="secondary-button min-h-9 px-3.5 py-1 text-[0.8125rem]" onClick={() => setLeaving("no")}>
+            Cancel
+          </button>
+        </div>
+      )}
       {state.kind === "forbidden" && (
         <div className="p-6" data-testid="conversation-missing">
           <p className="font-medium text-text">Conversation not found.</p>
@@ -171,21 +257,7 @@ export function ConversationClient({ id }: { id: string }) {
       {thread && conversation && (
         <section className="flex min-h-0 flex-1 flex-col" aria-label="Messages">
           <div ref={scroller} tabIndex={0} role="group" aria-label="Message history" className="min-h-48 flex-1 overflow-y-auto bg-bg/60 px-5 py-5">
-            <ol className="grid list-none gap-3.5 p-0" data-testid="messages">
-              {thread.messages.map((message) => (
-                <Bubble
-                  key={message.id}
-                  mine={message.mine}
-                  meta={
-                    <>
-                      {message.mine ? "You" : who} · <time dateTime={message.created_at}>{sentAt.format(new Date(message.created_at))}</time>
-                    </>
-                  }
-                >
-                  {message.body}
-                </Bubble>
-              ))}
-            </ol>
+            <ThreadMessages messages={thread.messages} who={who} typing={typing} onDelete={removeMessage} />
           </div>
           <div className="border-t border-line bg-surface px-5 py-3.5">
             {live === "off" && (
@@ -207,7 +279,7 @@ export function ConversationClient({ id }: { id: string }) {
                 {READ_ONLY_NOTES[conversation.read_only_reason]}
               </p>
             ) : (
-              <MessageForm label="Reply" send={send} chat />
+              <MessageForm label="Reply" send={send} onType={onType} chat />
             )}
             <div className="mt-2 border-t border-line/70 pt-2">
               <ReportConversation conversationId={id} messages={thread.messages} who={who} gone={sessionGone} />

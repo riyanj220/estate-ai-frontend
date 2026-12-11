@@ -16,7 +16,7 @@ export function ReportConversation({ conversationId, messages, who, gone }: { co
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
   const form = useRef<HTMLFormElement>(null);
-  const theirs = messages.filter((message) => !message.mine);
+  const theirs = messages.filter((message) => !message.mine && !message.deleted);
 
   if (theirs.length === 0) return null;
 

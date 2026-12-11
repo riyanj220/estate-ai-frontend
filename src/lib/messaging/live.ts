@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from "react";
 export type LiveEvent =
   | { type: "ready" }
   | { type: "message.created"; conversation_id: string; message_id: string; seq: number }
+  | { type: "message.deleted"; conversation_id: string; message_id: string; seq: number }
+  | { type: "conversation.typing"; conversation_id: string }
   | { type: "support.updated"; request_id: string };
 
 const SESSION_ENDED = 4401;
@@ -17,10 +19,12 @@ const MAX_DELAY = 30_000;
 
 export type LiveState = "connecting" | "live" | "off";
 
+const KNOWN: string[] = ["ready", "message.created", "message.deleted", "conversation.typing", "support.updated"];
+
 function parse(data: unknown): LiveEvent | null {
   try {
     const event = JSON.parse(String(data)) as LiveEvent;
-    return event.type === "ready" || event.type === "message.created" || event.type === "support.updated" ? event : null;
+    return KNOWN.includes(event.type) ? event : null;
   } catch {
     return null;
   }
