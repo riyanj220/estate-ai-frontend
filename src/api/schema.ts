@@ -4989,9 +4989,36 @@ export interface components {
             /** @description One decimal; positive raises the estimate. Effects do not add up to a total. */
             percent: string;
         };
-        /** @description The 5-Year Price Forecast: assumed growth scenarios, not a guaranteed return. */
+        /**
+         * @description The 5-Year Price Forecast: the locality's price trend, learnt from a synthetic sales
+         *     history, carried forward. Not a guaranteed return.
+         */
         PriceForecast: {
             horizon_years: number;
+            /** @description PKR at the end, a decimal string. */
+            low: string;
+            /** @description PKR at the end, a decimal string. */
+            base: string;
+            /** @description PKR at the end, a decimal string. */
+            high: string;
+            /** @description The yearly growth carried forward, one decimal. */
+            annual_growth_percent: string;
+            /** @description The yearly growth of the last five years in this locality, one decimal. */
+            past_growth_percent: string;
+            /** @description Sales in this locality the trend rests on. */
+            sales: number;
+            /** @description Past years, oldest first. */
+            history: components["schemas"]["PriceHistoryPoint"][];
+            /** @description Each year ahead. */
+            projection: components["schemas"]["PriceProjectionPoint"][];
+        };
+        PriceHistoryPoint: {
+            year: number;
+            /** @description PKR: what the estimate would have been that year. */
+            value: string;
+        };
+        PriceProjectionPoint: {
+            year: number;
             /** @description PKR, a decimal string. */
             low: string;
             /** @description PKR, a decimal string. */

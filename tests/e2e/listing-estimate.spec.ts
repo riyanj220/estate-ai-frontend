@@ -26,7 +26,14 @@ test("listing estimate: asking price beside the estimate, the forecast range and
   await expect(page.getByTestId("listing-estimate-value")).toHaveText("PKR 2,000,000.00");
   await expect(page.getByTestId("price-comparison")).toHaveText("The asking price is 25.0% below the estimate.");
   await expect(insight(page).getByRole("heading", { name: "5-Year Price Forecast" })).toBeVisible();
-  await expect(page.getByTestId("price-forecast")).toHaveText("PKR 2,433,000.00 to PKR 3,525,000.00 in 5 years (middle scenario PKR 2,939,000.00).");
+  await expect(page.getByTestId("price-forecast")).toHaveText("PKR 2,433,000.00 to PKR 3,525,000.00 in 5 years, most likely about PKR 2,939,000.00 (a 9.4% rise a year).");
+  await expect(page.getByTestId("price-trend")).toHaveText("Prices in this area rose about 8.7% a year over the last five years (575 sales).");
+  // the chart: past years, today, and five years of forecast; any of them can be read
+  await expect(page.getByRole("button", { name: /^2019: PKR/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^2026: .*\(today\)/ })).toBeVisible();
+  await page.getByRole("button", { name: /^2029 forecast:/ }).focus();
+  await expect(page.getByTestId("forecast-readout")).toContainText("2029 forecast");
+  await expect(page.getByTestId("forecast-readout")).toContainText("Likely");
   const drivers = page.getByTestId("price-drivers").getByRole("listitem");
   await expect(drivers).toHaveText(["Location↑ raises by 18.4%", "Condition↓ lowers by 6.0%", "Amenities↑ raises by 2.1%"]);
   await expect(page.getByRole("button", { name: "About this estimate" })).toHaveCount(1);

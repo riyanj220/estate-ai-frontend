@@ -7,7 +7,7 @@ import { ForecastChart } from "@/components/valuation/forecast-chart";
 import { PriceDrivers } from "@/components/valuation/price-drivers";
 import { getApi } from "@/lib/http/api";
 import { withCsrf } from "@/lib/http/csrf";
-import { readEstimate, readListingEstimate, type ListingEstimate } from "@/lib/listing/estimate";
+import { readEstimate, readListingEstimate, type ListingEstimate, type Forecast } from "@/lib/listing/estimate";
 import { REJECTED_ERROR, UPLOAD_TIMEOUT_MS, withTimeout } from "@/lib/forms/forms";
 import { formatPrice } from "@/lib/listing/listing-labels";
 import {
@@ -34,6 +34,12 @@ const VERDICTS = {
   about_equal: { mark: "≈", tone: "bg-sand text-text" },
 };
 const EYEBROW = "text-[0.75rem] font-bold tracking-[0.12em] text-muted uppercase";
+
+/** "Prices in this area rose about 9.5% a year over the last five years (575 sales)." */
+function pastTrend({ pastGrowth, sales }: Forecast): string {
+  const change = Number(pastGrowth) < 0 ? `fell about ${pastGrowth.slice(1)}%` : `rose about ${pastGrowth}%`;
+  return `Prices in this area ${change} a year over the last five years (${sales.toLocaleString("en-US")} sales).`;
+}
 
 /**
  * The price insight of a public Listing (Stories 4.6 and 4.7): the total asking price beside the Estimated Property Value, the server's
@@ -141,13 +147,17 @@ export function ListingEstimatePanel({ listingId, initial, factors = [] }: { lis
               <h3 className={EYEBROW}>{FORECAST_TITLE}</h3>
               {forecast ? (
                 <>
-                  <ForecastChart estimate={Number(estimate.value)} forecast={forecast} />
+                  <p className="mt-2 text-[0.9375rem]" data-testid="price-trend">
+                    {pastTrend(forecast)}
+                  </p>
+                  <ForecastChart forecast={forecast} />
                   <p className="mt-3 text-[0.875rem] text-muted" data-testid="price-forecast">
                     <strong className="text-text">
                       PKR {formatPrice(forecast.low)} to PKR {formatPrice(forecast.high)}
                     </strong>{" "}
-                    in {forecast.years} years (middle scenario PKR {formatPrice(forecast.base)}).
+                    in {forecast.years} years, most likely about PKR {formatPrice(forecast.base)} (a {forecast.growth}% rise a year).
                   </p>
+                  <p className="mt-1 text-[0.8125rem] text-muted">Learnt from sample sales data, not real market records.</p>
                 </>
               ) : (
                 <p className="mt-2 text-muted" data-testid="price-forecast">

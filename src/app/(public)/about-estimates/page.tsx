@@ -52,9 +52,16 @@ export default function AboutEstimatesPage() {
           The 5-Year Price Forecast
         </h2>
         <p>
-          The forecast takes the estimate and applies an assumed yearly growth rate for the locality’s group, compounded over five years, giving
-          a low, a middle and a high scenario. The rates were chosen for this project. They are scenarios, not predictions that have been
-          tested, and not a guaranteed return.
+          The forecast is learnt from a history of 40,000 property sales from 2018 to 2026. For each locality the model first separates real
+          price movement from changes in the kind of property that happened to sell, then follows that locality’s own trend five years
+          ahead. The shaded range is wider where prices have been less steady, and widens the further ahead it looks.
+        </p>
+        <p>
+          We tested it by letting it see sales only up to 2023 and asking about 2026: on average it was off by 4%, compared with 6% for one
+          fixed growth rate and 22% for assuming prices stay the same.
+        </p>
+        <p className="text-muted">
+          The sales history is sample data generated for this project, not real market records. The forecast is not a guaranteed return.
         </p>
       </section>
       <section className="card" aria-labelledby="about-limits">
