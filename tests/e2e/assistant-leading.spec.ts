@@ -90,7 +90,24 @@ test("photos are added inside the chat, and then the review is offered", async (
   await say(page, "Here is everything");
   await expect(page.getByTestId("chat-next")).toContainText("Now add some photos");
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
-  await page.getByLabel("Choose photos").setInputFiles({ name: "front.png", mimeType: "image/png", buffer: png });
+  await page.getByTestId("chat-next").getByLabel("Choose photos").setInputFiles({ name: "front.png", mimeType: "image/png", buffer: png });
   await expect(page.getByTestId("chat-next")).toContainText("you are all set");
   await expect(page.getByRole("link", { name: "Review your listing" })).toBeVisible();
+});
+
+test("photos and amenities can be added at any point, without waiting for their question", async ({ page, request }) => {
+  await start(page, request);
+  const amenities = page.getByTestId("extras-amenities");
+  const park = amenities.getByRole("button", { name: /Park$/ });
+  await expect(park).toHaveAttribute("aria-pressed", "false"); // nothing is ticked for the seller
+  await park.click();
+  await expect(park).toHaveAttribute("aria-pressed", "true");
+  await park.click();
+  await expect(park).toHaveAttribute("aria-pressed", "false");
+  await amenities.getByRole("button", { name: "Show all amenities" }).click();
+  await expect(amenities.getByRole("button", { name: "Show fewer" })).toBeVisible();
+
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await page.getByLabel("Add photos to your listing").setInputFiles({ name: "front.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByTestId("extras-photos")).toContainText("1 photo added.");
 });

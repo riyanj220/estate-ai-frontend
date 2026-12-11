@@ -14,7 +14,16 @@ const ALLOWED_TYPES = "image/jpeg,image/png,image/webp";
  * Photos added without leaving the chat: the same upload as the Draft page, one file at a time. Reordering and the cover stay on the
  * Draft page. File names are never kept or logged.
  */
-export function ChatPhotos({ listingId, onUploaded }: { listingId: string; onUploaded: () => Promise<void> }) {
+export function ChatPhotos({
+  listingId,
+  onUploaded,
+  label = "Choose photos",
+}: {
+  listingId: string;
+  onUploaded: () => Promise<void>;
+  /** Names the file input; two of these can be on screen. */
+  label?: string;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const running = useRef(false);
   const [progress, setProgress] = useState("");
@@ -71,7 +80,7 @@ export function ChatPhotos({ listingId, onUploaded }: { listingId: string; onUpl
 
   return (
     <div className="grid gap-2" data-testid="chat-photos">
-      <input ref={input} type="file" accept={ALLOWED_TYPES} multiple className="sr-only" tabIndex={-1} aria-label="Choose photos" onChange={onChoose} />
+      <input ref={input} type="file" accept={ALLOWED_TYPES} multiple className="sr-only" tabIndex={-1} aria-label={label} onChange={onChoose} />
       <p>
         <button type="button" className="primary-button m-0" aria-disabled={progress ? true : undefined} onClick={() => !running.current && input.current?.click()}>
           Add photos

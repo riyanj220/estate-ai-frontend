@@ -39,6 +39,7 @@ import { failureMessage, thrownMessage } from "@/lib/http/request-errors";
 import { useSession } from "@/lib/auth/session";
 import { usePageshowRecheck } from "@/lib/auth/use-pageshow-recheck";
 import { ProfileLoadState, useResourceLoad, type ProfileFetch } from "@/lib/account/use-profile-load";
+import { ListingExtras } from "./listing-extras";
 import { NextQuestion } from "./next-question";
 
 const HEADING_ID = "assistant-title";
@@ -182,6 +183,7 @@ function Chat({
   const [turns, setTurns] = useState<AssistantTurn[]>(session.turns);
   const [nextStep, setNextStep] = useState(() => readNextStep(session.next_step));
   const [summary, setSummary] = useState(() => readSummary(session.summary));
+  const [photoCount, setPhotoCount] = useState(0); // moves when the chat's own photo step uploads
   const [text, setText] = useState("");
   const [sending, setSending] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
@@ -343,7 +345,10 @@ function Chat({
               manual={manual}
               listingId={session.listing_id}
               onSend={quick}
-              onPhotos={reread}
+              onPhotos={async () => {
+                setPhotoCount((count) => count + 1);
+                await reread();
+              }}
             />
           )}
           <div className={sending !== null || info ? `mt-3 flex items-center gap-3 ${THEIRS}` : "sr-only"}>
@@ -402,6 +407,7 @@ function Chat({
             </div>
           </div>
         )}
+        <ListingExtras listingId={session.listing_id} version={turns.length + photoCount} onChanged={reread} />
         {summary.length > 0 && (
           <div className="card" data-testid="chat-summary">
             <p className="mb-2 font-serif text-[1.125rem] font-semibold">On your listing so far:</p>
