@@ -62,9 +62,11 @@ export function readTurn(value: unknown): AssistantTurn | null {
   return isTurn(value) ? value : null;
 }
 
+const NEXT_KINDS: string[] = ["required", "enrich", "photos", "review"];
+
 export function readNextStep(value: unknown): AssistantNextStep | null {
   const step = value as Partial<AssistantNextStep> | null | undefined;
-  return step && typeof step.question === "string" && (step.kind === "required" || step.kind === "review") ? (step as AssistantNextStep) : null;
+  return step && typeof step.question === "string" && NEXT_KINDS.includes(step.kind ?? "") && Array.isArray(step.choices) ? (step as AssistantNextStep) : null;
 }
 
 export function readSummary(value: unknown): components["schemas"]["AssistantFact"][] {
@@ -85,9 +87,11 @@ export const GREETING = [
 ];
 export const EXAMPLE_MESSAGE = "3 bedroom flat in Clifton, 1800 sq ft, 4th floor with a lift, near a park, 4.5 crore";
 export const SKIP_MESSAGE = "Skip for now";
+export const DONE_MESSAGE = "I'm done";
+/** What the amenity picker sends; the server reads the names after it. */
+export const AMENITIES_PREFIX = "Amenities: ";
+export const STAND_OUT_INTRO = "You have enough to publish. A few quick taps will help it stand out.";
 export const CLOSING = {
   heading: "Lovely, you are all set!",
   text: "I have everything the listing needs. Have a look over it, confirm what I filled in, and publish when you are happy. On the review page I can also write your description for you.",
 };
-/** What a button sends: the tap is a message like any other, so the assistant answers it the same way. */
-export const choiceMessage = (choice: string): string => choice;

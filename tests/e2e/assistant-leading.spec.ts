@@ -63,3 +63,34 @@ test("a busy provider is told kindly and the message is kept to send again", asy
   await expect(page.getByTestId("chat-problem")).toContainText("a little busy for a moment");
   await expect(message(page)).toHaveValue("3 bedroom flat in Clifton");
 });
+
+async function say(page: Page, text: string) {
+  await message(page).fill(text);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByTestId("chat-reply")).toHaveCount(1);
+}
+
+test("after the essentials it asks what makes the listing stand out: pick several, then add them", async ({ page, request }) => {
+  await start(page, request, "stand_out");
+  await say(page, "Here is everything");
+  const next = page.getByTestId("chat-next");
+  await expect(next).toContainText("A few quick taps will help it stand out");
+  await expect(page.getByTestId("chat-strength")).toContainText("55% complete");
+  const mosque = next.getByRole("button", { name: "Mosque" });
+  await mosque.click();
+  await expect(mosque).toHaveAttribute("aria-pressed", "true");
+  await next.getByRole("button", { name: "Park" }).click();
+  await expect(next.getByRole("button", { name: "I’m done" })).toBeVisible();
+  await next.getByRole("button", { name: "Add these 2" }).click();
+  await expect.poll(() => sentMessages(request)).toContain("Amenities: Mosque, Park");
+});
+
+test("photos are added inside the chat, and then the review is offered", async ({ page, request }) => {
+  await start(page, request, "photos");
+  await say(page, "Here is everything");
+  await expect(page.getByTestId("chat-next")).toContainText("Now add some photos");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await page.getByLabel("Choose photos").setInputFiles({ name: "front.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByTestId("chat-next")).toContainText("you are all set");
+  await expect(page.getByRole("link", { name: "Review your listing" })).toBeVisible();
+});

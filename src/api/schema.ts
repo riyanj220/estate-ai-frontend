@@ -3229,10 +3229,18 @@ export interface components {
             confirmed: boolean;
         };
         AssistantNextStep: {
+            /**
+             * @description `enrich`: an optional detail; `photos`: no picture yet.
+             *
+             *     * `required` - required
+             *     * `enrich` - enrich
+             *     * `photos` - photos
+             *     * `review` - review
+             */
             kind: components["schemas"]["AssistantNextStepKindEnum"];
             /** @description Plain text. */
             question: string;
-            /** @description The missing required fields asked about; empty for `review`. */
+            /** @description The fields asked about (`photos` for the photo step); empty for `review`. */
             fields_asked: string[];
             /** @description Missing optional fields the Seller may add. */
             optional: string[];
@@ -3248,15 +3256,21 @@ export interface components {
             done: number;
             /** @description Required details the Draft needs in all. */
             total: number;
+            /** @description Several choices may be picked; send them as "Amenities: A, B". */
+            multi: boolean;
+            /** @description How complete the listing is, in percent; 0 while required details are missing. */
+            strength: number;
             /** @description True when the Seller may answer "Skip for now" to leave it for the form. */
             skippable: boolean;
         };
         /**
          * @description * `required` - required
+         *     * `enrich` - enrich
+         *     * `photos` - photos
          *     * `review` - review
          * @enum {string}
          */
-        AssistantNextStepKindEnum: "required" | "review";
+        AssistantNextStepKindEnum: "required" | "enrich" | "photos" | "review";
         AssistantRejected: {
             field: string;
             /** @description The same codes as a Listing edit. */

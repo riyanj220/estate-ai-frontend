@@ -9,10 +9,8 @@ import { TypingDots } from "@/components/chat/typing-dots";
 import { getApi } from "@/lib/http/api";
 import {
   ASSISTANT_FORBIDDEN,
-  CLOSING,
   EXAMPLE_MESSAGE,
   GREETING,
-  SKIP_MESSAGE,
   FAILED_OUTCOME_MESSAGES,
   KNOWLEDGE_NOTICE,
   MAX_MESSAGE,
@@ -24,7 +22,6 @@ import {
   SEND_CONFLICT,
   TURN_TIMEOUT_MS,
   appliedText,
-  choiceMessage,
   readNextStep,
   readSession,
   readSummary,
@@ -42,6 +39,7 @@ import { failureMessage, thrownMessage } from "@/lib/http/request-errors";
 import { useSession } from "@/lib/auth/session";
 import { usePageshowRecheck } from "@/lib/auth/use-pageshow-recheck";
 import { ProfileLoadState, useResourceLoad, type ProfileFetch } from "@/lib/account/use-profile-load";
+import { NextQuestion } from "./next-question";
 
 const HEADING_ID = "assistant-title";
 
@@ -206,7 +204,7 @@ function Chat({
   useEffect(() => {
     const log = scroller.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [turns.length, sending]);
+  }, [turns.length, sending, nextStep]);
 
   async function send(message: string) {
     if (busy.current) return;
@@ -277,6 +275,22 @@ function Chat({
     }
   }
 
+  /** Reads the session again: photos change what is asked next without a message. */
+  async function reread() {
+    try {
+      const api = await getApi();
+      const { data, response } = await withTimeout((signal) =>
+        api.GET("/api/v1/assistant/sessions/{session_id}", { params: { path: { session_id: session.id } }, cache: "no-store", signal }),
+      );
+      const fresh = response.ok ? readSession(data) : null;
+      if (!fresh || !mounted.current) return;
+      setNextStep(readNextStep(fresh.next_step));
+      setSummary(readSummary(fresh.summary));
+    } catch (error) {
+      if (mounted.current) setProblem(thrownMessage(error));
+    }
+  }
+
   /** A tap on a suggested answer sends it like a typed message. */
   function quick(message: string) {
     if (busy.current) return;
@@ -322,58 +336,15 @@ function Chat({
             {sending !== null && <Turn message={sending} />}
           </ol>
           {nextStep && sending === null && (
-            <div className={`mt-4 grid gap-2 ${THEIRS}`} data-testid="chat-next" aria-live="polite">
-              {nextStep.kind === "review" ? (
-                <>
-                  <p className="font-serif text-[1.125rem] font-semibold text-accent">{CLOSING.heading}</p>
-                  <p className="chat-text">{CLOSING.text}</p>
-                  <p className="chat-text text-[0.9375rem] text-muted">{nextStep.question}</p>
-                  <p>
-                    <Link href={`${manual}/review`} className="primary-button inline-flex items-center no-underline">
-                      Review your listing
-                    </Link>
-                  </p>
-                </>
-              ) : (
-                <>
-                  {turns.length === 0 && <p className="text-[0.875rem] text-muted">Or, if you would rather go step by step:</p>}
-                  <p className="chat-text" dir="auto">
-                    {nextStep.question}
-                  </p>
-                  {nextStep.hint && (
-                    <p className="chat-text text-[0.875rem] text-muted" dir="auto" data-testid="chat-hint">
-                      {nextStep.hint}
-                    </p>
-                  )}
-                  {(nextStep.suggestion || nextStep.choices.length > 0 || nextStep.skippable) && (
-                    <div className="mt-1 flex flex-wrap gap-2" data-testid="chat-choices">
-                      {nextStep.suggestion && (
-                        <button type="button" className="secondary-button min-h-0 px-3 py-1.5 text-[0.875rem]" onClick={() => quick(`Title: ${nextStep.suggestion}`)}>
-                          Use “{nextStep.suggestion}”
-                        </button>
-                      )}
-                      {nextStep.choices.map((choice) => (
-                        <button key={choice} type="button" className="secondary-button min-h-0 px-3 py-1.5 text-[0.875rem]" onClick={() => quick(choiceMessage(choice))}>
-                          {choice}
-                        </button>
-                      ))}
-                      {nextStep.skippable && (
-                        <button type="button" className="min-h-0 px-3 py-1.5 text-[0.875rem] text-muted underline" onClick={() => quick(SKIP_MESSAGE)}>
-                          Skip for now
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {nextStep.in_form && (
-                    <p>
-                      <Link href={manual} className="text-link font-semibold">
-                        Open the form
-                      </Link>
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
+            <NextQuestion
+              step={nextStep}
+              className={THEIRS}
+              first={turns.length === 0}
+              manual={manual}
+              listingId={session.listing_id}
+              onSend={quick}
+              onPhotos={reread}
+            />
           )}
           <div className={sending !== null || info ? `mt-3 flex items-center gap-3 ${THEIRS}` : "sr-only"}>
             {sending !== null && <TypingDots />}
@@ -413,7 +384,15 @@ function Chat({
         </div>
       </section>
       <aside className="grid gap-4 lg:sticky lg:top-24">
-        {nextStep && nextStep.total > 0 && (
+        {nextStep && nextStep.total > 0 && nextStep.kind !== "required" && nextStep.strength > 0 && (
+          <div className="card py-4" data-testid="chat-strength">
+            <p className="mb-2 text-[0.875rem] font-semibold text-accent">Your listing is {nextStep.strength}% complete</p>
+            <div role="progressbar" aria-label="Listing completeness" aria-valuemin={0} aria-valuemax={100} aria-valuenow={nextStep.strength} className="h-2 overflow-hidden rounded-full bg-sand">
+              <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${nextStep.strength}%` }} />
+            </div>
+          </div>
+        )}
+        {nextStep && nextStep.total > 0 && nextStep.kind === "required" && (
           <div className="card py-4" data-testid="chat-progress-card">
             <p className="mb-2 text-[0.875rem] font-semibold text-accent">
               {nextStep.done} of {nextStep.total} required details ready
