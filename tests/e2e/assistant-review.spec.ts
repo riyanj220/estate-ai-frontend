@@ -25,32 +25,33 @@ async function write(page: Page) {
   await page.getByRole("dialog").getByRole("button", { name: "Continue" }).click();
 }
 
-test("@smoke an assistant price blocks publishing until it is confirmed on the review page", async ({ page, request }) => {
+test("@smoke an assistant price blocks publishing until the preview is accepted with one click", async ({ page, request }) => {
   await open(page, request, DRAFT);
   await page.getByTestId("publish-button").click();
   await expect(page.getByText("Confirm this value before publishing.").first()).toBeVisible();
   await page.getByRole("link", { name: "Review and confirm details" }).click();
   await expect(price(page)).toContainText("1,500,000.00");
-  await expect(price(page)).toContainText("not confirmed. Needed before publishing.");
-  await page.getByRole("button", { name: "Confirm asking price (pkr)" }).click();
-  await expect(status(page)).toContainText("Confirmed: Asking price");
-  await expect(status(page)).toBeFocused();
-  await expect(price(page).getByRole("button")).toHaveCount(0);
-  await page.getByRole("link", { name: "Back to the draft to edit or publish" }).click();
+  // a preview: no button per value
+  await expect(page.getByRole("button", { name: /^Confirm / })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Edit draft" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to AI assistant" })).toBeVisible();
+  await page.getByRole("button", { name: "Looks good, continue to publish" }).click();
+  await expect(page).toHaveURL(new RegExp(`${DRAFT}$`));
   await page.getByTestId("publish-button").click();
   await expect(page.getByTestId("published-allowance")).toBeVisible();
 });
 
-test("a written description shows its claims, can be kept or edited, and a manual one is replaced only on request", async ({ page, request }) => {
+test("a written description shows its claims, can be edited, and a manual one is replaced only on request", async ({ page, request }) => {
   await open(page, request);
   await write(page);
   await expect(description(page)).toHaveValue("This house is for sale.\n\nIt has <b>three</b> bedrooms.");
   await expect(page.getByTestId("review-claims")).toContainText("This house is for sale. (Purpose, Subtype)");
   await expect(page.getByTestId("review-left-out")).toContainText("Asking price");
-  await page.getByRole("button", { name: "Keep this description" }).click();
-  await expect(page.getByTestId("review-description-unconfirmed")).toHaveCount(0);
+  await expect(page.getByTestId("review-description-unconfirmed")).toBeVisible();
 
   await description(page).fill("My own words about the house.");
+  await page.getByRole("button", { name: "Looks good, continue to publish" }).click();
+  await expect(status(page)).toContainText("Save your description first");
   await page.getByRole("button", { name: "Save description" }).click();
   await expect(status(page)).toContainText("Your description was saved.");
   await page.getByRole("button", { name: "Write it with AI" }).click();

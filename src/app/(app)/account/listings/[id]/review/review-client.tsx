@@ -22,9 +22,9 @@ import {
   DESCRIPTION_OWN,
   DESCRIPTION_REFUSED,
   DESCRIPTION_SAVED,
+  DESCRIPTION_UNSAVED,
   DESCRIPTION_WRITTEN,
   NOT_A_DRAFT_REVIEW,
-  SENSITIVE_FIELDS,
   WRITE_YOURSELF,
   readUnconfirmed,
   reviewFields,
@@ -67,8 +67,9 @@ async function fetchDraft(id: string): Promise<ProfileFetch<Loaded>> {
 }
 
 /**
- * The review of a Draft (Stories 5.12 and 5.13): each value is confirmed by the owner's own click, and the description can be written
- * by the assistant or by hand. Nothing here publishes: that stays on the Draft page.
+ * The review of a Draft (Stories 5.12 and 5.13): a preview of the whole listing, and one click by the owner that confirms every value
+ * on it (what the assistant filled in counts only then). The description can be written by the assistant or by hand. Nothing here
+ * publishes: that stays on the Draft page.
  */
 export function ReviewClient({ id, admin, ai }: { id: string; admin: boolean; ai: boolean }) {
   const signInPath = signInPathFor(`${LISTINGS_PATH}/${id}/review`, admin);
@@ -76,6 +77,8 @@ export function ReviewClient({ id, admin, ai }: { id: string; admin: boolean; ai
   usePageshowRecheck(signInPath, () => void read(false));
   const registry = useRegistry(signInPath);
   const back = isListingId(id) ? `${LISTINGS_PATH}/${id}` : LISTINGS_PATH;
+  const assistant = ai && isListingId(id) ? `${back}/assistant` : null;
+  const reviewing = load.kind === "ready" && load.profile.draft?.listing.status === "draft" && registry.status === "ready";
   return (
     <div className="app-wide">
       <header className="mb-6 border-b border-line pb-5">
@@ -107,32 +110,43 @@ export function ReviewClient({ id, admin, ai }: { id: string; admin: boolean; ai
           )}
         </div>
       ) : (
-        <Review initial={load.profile.draft} registry={registry.registry} ai={ai} signInPath={signInPath} onSessionGone={sessionGone} />
+        <Review
+          initial={load.profile.draft}
+          registry={registry.registry}
+          ai={ai}
+          back={back}
+          assistant={assistant}
+          signInPath={signInPath}
+          onSessionGone={sessionGone}
+        />
       )}
-      <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-t border-line pt-4">
-        <Link href={back} className="text-link font-medium">
-          Back to the draft to edit or publish
-        </Link>
-        {ai && isListingId(id) && (
-          <Link href={`${back}/assistant`} className="text-link font-medium">
-            Back to the AI assistant
+      {!reviewing && (
+        <div className="mt-6">
+          <Link href={back} className={SECONDARY_LINK}>
+            Back
           </Link>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
+
+const SECONDARY_LINK = "secondary-button inline-flex items-center justify-center no-underline";
 
 function Review({
   initial,
   registry,
   ai,
+  back,
+  assistant,
   signInPath,
   onSessionGone,
 }: {
   initial: Draft;
   registry: Registry;
   ai: boolean;
+  back: string;
+  assistant: string | null;
   signInPath: string;
   onSessionGone: () => Promise<void>;
 }) {
@@ -167,6 +181,9 @@ function Review({
   };
   const saved = listing.fields.description ?? "";
   const dirty = text !== saved;
+  const shown = reviewFields(listing, registry, unconfirmed);
+  /** The values on this page that the assistant filled in and the owner has not confirmed yet. */
+  const pending = shown.filter((field) => unconfirmed.includes(field) && reviewValue(listing, field, names) !== null);
 
   /** Shows the outcome and moves focus to it: the control that caused it may be gone. */
   function say(sentence: string) {
@@ -210,27 +227,36 @@ function Review({
     say(failureMessage(response.status, response.headers.get("Retry-After")));
   }
 
-  const confirm = (field: string) =>
-    run(field, async () => {
-      const api = await getApi();
-      const { data, response } = await withCsrf((csrf) =>
-        withTimeout((signal) =>
-          api.POST("/api/v1/listings/{listing_id}/confirm", {
-            params: { path: { listing_id: listing.id } },
-            body: { base_revision: revision, fields: [field] },
-            headers: { "X-CSRFToken": csrf },
-            signal,
-          }),
-        ),
-      );
-      const next = response.ok ? readDraft(data) : null;
-      if (next) {
-        // Text typed but not saved stays.
-        setDraft(next);
-        if (!dirty) setText(next.listing.fields.description ?? "");
-        say(`Confirmed: ${reviewName(field, category)}.`);
-      } else if (response.status === 400) say(CONFIRM_REFUSED);
-      else await failed(response);
+  /** Confirms the named values in one request; the Draft as it then is, or null when it was refused (the reason is shown). */
+  async function confirmFields(fields: string[]): Promise<Draft | null> {
+    if (fields.length === 0) return draft;
+    const api = await getApi();
+    const { data, response } = await withCsrf((csrf) =>
+      withTimeout((signal) =>
+        api.POST("/api/v1/listings/{listing_id}/confirm", {
+          params: { path: { listing_id: listing.id } },
+          body: { base_revision: revision, fields },
+          headers: { "X-CSRFToken": csrf },
+          signal,
+        }),
+      ),
+    );
+    const next = response.ok ? readDraft(data) : null;
+    if (next) {
+      // Text typed but not saved stays.
+      setDraft(next);
+      if (!dirty) setText(next.listing.fields.description ?? "");
+    } else if (response.status === 400) say(CONFIRM_REFUSED);
+    else await failed(response);
+    return next;
+  }
+
+  /** The owner has seen the preview: everything on it is confirmed, then the Draft page takes over (publishing happens there). */
+  const proceed = () =>
+    run("proceed", async () => {
+      if (dirty) return say(DESCRIPTION_UNSAVED);
+      const description = saved && unconfirmed.includes("description") ? ["description"] : [];
+      if (await confirmFields([...pending, ...description])) router.push(back);
     });
 
   const save = () =>
@@ -258,6 +284,9 @@ function Review({
 
   const write = (replace: boolean) =>
     run("write", async () => {
+      // The description is written from confirmed details only, and these are the ones on screen.
+      const current = await confirmFields(pending);
+      if (!current) return;
       const api = await getApi();
       const opened = await withCsrf((csrf) =>
         withTimeout((signal) => api.POST("/api/v1/assistant/sessions", { body: { listing_id: listing.id }, headers: { "X-CSRFToken": csrf }, signal })),
@@ -269,7 +298,7 @@ function Review({
           (signal) =>
             api.POST("/api/v1/assistant/sessions/{session_id}/description", {
               params: { path: { session_id: session } },
-              body: { base_revision: revision, replace },
+              body: { base_revision: current.revision, replace },
               headers: { "X-CSRFToken": csrf },
               signal,
             }),
@@ -299,46 +328,27 @@ function Review({
   return (
     <>
       <p className="muted">
-        Check each value. A value the assistant filled in counts only after you confirm it; to change one, edit it in the draft. Nothing is
-        published from this page.
+        Here is your listing. If something is not right, edit the draft or tell the assistant. When it looks good, continue: that confirms
+        these details. Nothing is published from this page.
       </p>
       <p ref={status} tabIndex={-1} role="status" className={message ? "notice" : "sr-only"} data-testid="review-status">
         {message}
       </p>
       <section className="card mb-6" aria-labelledby="review-values">
-        <h2 id="review-values" className="section-title mb-3">
+        <h2 id="review-values" className="section-title mb-4">
           Your details
         </h2>
-        <ul className="chat-list divide-y divide-line gap-0">
-          {reviewFields(listing, registry, unconfirmed).map((field) => {
+        <dl className="m-0 grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((field) => {
             const value = reviewValue(listing, field, names);
-            const name = reviewName(field, category);
-            const pending = value !== null && unconfirmed.includes(field);
-            const needed = SENSITIVE_FIELDS.includes(field) || registry.field(field)?.identity === true;
             return (
-              <li key={field} className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-1" data-testid={`review-${field}`}>
-                <div className="min-w-0 flex-1">
-                  <p className="chat-text">
-                    <strong>{name}: </strong>
-                    {value ?? "Missing"}
-                  </p>
-                  <p className="mt-0.5 text-[0.875rem] text-muted">
-                    {value === null
-                      ? "Add it in the draft."
-                      : pending
-                        ? `Filled in by the assistant, not confirmed.${needed ? " Needed before publishing." : ""}`
-                        : "Confirmed"}
-                  </p>
-                </div>
-                {pending && (
-                  <button type="button" className="secondary-button shrink-0" aria-disabled={busy ? true : undefined} onClick={() => void confirm(field)}>
-                    Confirm {name.toLowerCase()}
-                  </button>
-                )}
-              </li>
+              <div key={field} className="min-w-0 border-b border-line pb-3" data-testid={`review-${field}`}>
+                <dt className="text-[0.8125rem] text-muted">{reviewName(field, category)}</dt>
+                <dd className={`chat-text m-0 mt-0.5 font-semibold ${value === null ? "text-[#6b4a0f]" : ""}`}>{value ?? "Not added yet"}</dd>
+              </div>
             );
           })}
-        </ul>
+        </dl>
       </section>
       <section className="card" aria-labelledby="review-description" aria-busy={busy === "write"}>
         <h2 id="review-description" className="section-title mb-3">
@@ -361,15 +371,10 @@ function Review({
         </div>
         {saved && unconfirmed.includes("description") && !dirty && (
           <p className="mb-3 text-[0.875rem] font-medium text-[#6b4a0f]" data-testid="review-description-unconfirmed">
-            Written by the assistant, not confirmed.
+            Written by the assistant. Read it over before you continue.
           </p>
         )}
         <div className="flex flex-wrap gap-3">
-          {saved && unconfirmed.includes("description") && !dirty && (
-            <button type="button" className="secondary-button" aria-disabled={busy ? true : undefined} onClick={() => void confirm("description")}>
-              Keep this description
-            </button>
-          )}
           {dirty && (
             <button type="button" className="primary-button" aria-disabled={busy ? true : undefined} onClick={() => void save()}>
               Save description
@@ -403,6 +408,21 @@ function Review({
           </p>
         )}
       </section>
+      <div className="mt-6 flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          {assistant && (
+            <Link href={assistant} className={SECONDARY_LINK}>
+              Back to AI assistant
+            </Link>
+          )}
+          <Link href={back} className={SECONDARY_LINK}>
+            Edit draft
+          </Link>
+        </div>
+        <button type="button" className="primary-button m-0" aria-disabled={busy ? true : undefined} onClick={() => void proceed()}>
+          {busy === "proceed" ? "Saving…" : "Looks good, continue to publish"}
+        </button>
+      </div>
       {notice}
     </>
   );
