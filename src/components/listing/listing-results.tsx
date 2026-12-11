@@ -3,6 +3,9 @@ import { FilterPanel } from "@/components/listing/filter-panel";
 import { ListingCard } from "@/components/listing/listing-card";
 import { SaveButton } from "@/components/listing/save-button";
 import { EmptyState, ErrorCard } from "@/components/ui/state-blocks";
+import { ResultsView } from "@/components/map/results-view";
+import { priceText } from "@/components/listing/listing-facts";
+import { pinsOf } from "@/lib/map/places";
 import { FavouritesProvider } from "@/lib/listing/favourites";
 import { browseHref, parameterTitle, without, type FilterSchema, type Places } from "@/lib/search/listing-filters";
 import type { BrowseResult } from "@/lib/listing/public-listings";
@@ -112,15 +115,26 @@ export function ListingResults({ path, query, result, schema, places, empty }: P
               }
             />
           ) : (
-            <FavouritesProvider>
-              <ul className="browse-grid" aria-label="Listings">
-                {result.cards.map((card) => (
-                  <ListingCard key={card.listing.id} card={card}>
-                    <SaveButton listingId={card.listing.id} title={card.listing.fields.title ?? "Untitled listing"} />
-                  </ListingCard>
-                ))}
-              </ul>
-            </FavouritesProvider>
+            <ResultsView
+              {...pinsOf(
+                result.cards.map((card) => ({
+                  id: card.listing.id,
+                  title: card.listing.fields.title ?? "Untitled listing",
+                  price: priceText(card.listing.fields),
+                  locality: card.localityName,
+                })),
+              )}
+            >
+              <FavouritesProvider>
+                <ul className="browse-grid" aria-label="Listings">
+                  {result.cards.map((card) => (
+                    <ListingCard key={card.listing.id} card={card}>
+                      <SaveButton listingId={card.listing.id} title={card.listing.fields.title ?? "Untitled listing"} />
+                    </ListingCard>
+                  ))}
+                </ul>
+              </FavouritesProvider>
+            </ResultsView>
           )}
           {(query.has("cursor") || result.nextCursor) && (
             <nav aria-label="Pagination" className="mt-8 flex flex-wrap items-center justify-center gap-3">

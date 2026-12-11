@@ -35,3 +35,26 @@ export function areaOf(locality: string | null): Area | null {
 export function distanceText(metres: number): string {
   return metres < 1000 ? `${metres} m` : `${(metres / 1000).toFixed(1)} km`;
 }
+
+/** One pin of the browse map: an area and the listings of the current results that are in it. */
+export type Pin = { area: string; lat: number; lon: number; listings: { id: string; title: string; price: string }[] };
+
+/**
+ * The results grouped by area, one pin each. A listing sits in its locality, never at a point of its own, so the pin says how many are
+ * there rather than pretending to a position. `unplaced` counts those whose locality the map data does not cover.
+ */
+export function pinsOf(items: { id: string; title: string; price: string; locality: string | null }[]): { pins: Pin[]; unplaced: number } {
+  const pins = new Map<string, Pin>();
+  let unplaced = 0;
+  for (const item of items) {
+    const area = areaOf(item.locality);
+    if (!area) {
+      unplaced += 1;
+      continue;
+    }
+    const pin = pins.get(area.name) ?? { area: area.name, lat: area.lat, lon: area.lon, listings: [] };
+    pin.listings.push({ id: item.id, title: item.title, price: item.price });
+    pins.set(area.name, pin);
+  }
+  return { pins: [...pins.values()], unplaced };
+}
