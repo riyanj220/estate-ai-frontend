@@ -6,13 +6,19 @@ on:
     paths-ignore: ["**/*.md", "docs/**", ".gitignore"]
   pull_request:
     paths-ignore: ["**/*.md", "docs/**", ".gitignore"]
+  # The whole browser suite runs every night, and on request, as the safety net of the related-tests runs below.
+  schedule:
+    - cron: "0 20 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only a pull request's older run is dropped: a push to main compares with the push before it, so a dropped run would leave its
+  # changes untested until the nightly run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -60,12 +66,18 @@ jobs:
         run: npx playwright install --with-deps chromium
       - if: steps.browsers.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
-      # Pushes to main run the whole suite (parallel shards on a production build). A pull request runs only the
-      # @smoke tests plus the spec files it changes; the full suite then runs when it lands on main.
-      - if: github.event_name == 'push'
+      # A push or a pull request runs the @smoke tests plus the spec files its changes can affect (tests/e2e/related.json);
+      # a change that no rule names runs the whole suite. The nightly and manual runs always take the whole suite.
+      - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: npm run test:e2e
+      - if: github.event_name == 'push'
+        env:
+          E2E_BASE: ${{ github.event.before }}
+        run: npm run test:e2e:related
       - if: github.event_name == 'pull_request'
-        run: npm run test:e2e:changed
+        env:
+          E2E_BASE: origin/${{ github.base_ref }}
+        run: npm run test:e2e:related
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

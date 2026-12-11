@@ -15,10 +15,11 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const argv = process.argv.slice(2);
 const smoke = argv.includes("--smoke");
 const changed = argv.includes("--changed");
+const related = argv.includes("--related");
 // Smoke and changed runs are small: one shard unless E2E_SHARDS says otherwise.
-const count = Math.max(1, Number(process.env.E2E_SHARDS) || (smoke || changed ? 1 : Math.min(3, os.cpus().length - 1)));
+const count = Math.max(1, Number(process.env.E2E_SHARDS) || (smoke || changed || related ? 1 : Math.min(3, os.cpus().length - 1)));
 const only = process.env.E2E_ONLY ? Number(process.env.E2E_ONLY) : null;
-const extra = argv.filter((a) => a !== "--smoke" && a !== "--changed");
+const extra = argv.filter((a) => a !== "--smoke" && a !== "--changed" && a !== "--related");
 if (smoke || changed) {
   // @smoke tests plus, with --changed, every test of the spec files changed against main (committed, staged, unstaged, untracked).
   const git = (...a) => spawnSync("git", a, { cwd: root, encoding: "utf8" }).stdout.split("\n").filter(Boolean);
@@ -31,6 +32,37 @@ if (smoke || changed) {
     : [];
   extra.push("--grep", ["@smoke", ...files].join("|"));
   console.log(`e2e: ${changed ? `smoke plus ${files.length} changed spec file(s)` : "smoke"}`);
+}
+if (related) {
+  // The @smoke tests plus the spec files that the changed source can affect (`tests/e2e/related.json`); anything the rules do not name
+  // runs the whole suite. E2E_BASE is the commit to compare with (a CI push gives the one before it); E2E_HEAD compares two commits instead of the working tree; E2E_DRY=1 only says what would run.
+  const git = (...a) => spawnSync("git", a, { cwd: root, encoding: "utf8" });
+  const lines = (r) => r.stdout.split("\n").filter(Boolean);
+  const base = process.env.E2E_BASE || (lines(git("rev-parse", "--verify", "--quiet", "origin/main")).length ? "origin/main" : "main");
+  const diff = git("diff", "--name-only", base, ...(process.env.E2E_HEAD ? [process.env.E2E_HEAD] : []));
+  const untracked = process.env.E2E_HEAD ? [] : lines(git("ls-files", "--others", "--exclude-standard"));
+  const names = diff.status === 0 ? [...new Set([...lines(diff), ...untracked])] : null;
+  const table = JSON.parse(fs.readFileSync(path.join(root, "tests/e2e/related.json"), "utf8")).rules;
+  const known = fs.readdirSync(path.join(root, "tests/e2e")).filter((f) => f.endsWith(".spec.ts"));
+  for (const rule of table) for (const part of rule.specs) if (!known.some((f) => f.includes(part))) throw new Error(`related.json: no spec file has "${part}" in its name`);
+  const chosen = new Set();
+  let everything = names === null ? "the changes could not be read" : "";
+  for (const file of names ?? []) {
+    if (/^tests\/e2e\/[^/]+\.spec\.ts$/.test(file)) {
+      if (fs.existsSync(path.join(root, file))) chosen.add(path.basename(file));
+      continue;
+    }
+    const rule = table.find((r) => r.paths.some((p) => new RegExp(p).test(file)));
+    if (!rule) everything ||= `${file} has no rule`;
+    else for (const part of rule.specs) known.filter((f) => f.includes(part)).forEach((f) => chosen.add(f));
+  }
+  if (everything) {
+    console.log(`e2e: the whole suite (${everything})`);
+  } else {
+    console.log(`e2e: smoke plus ${chosen.size} related spec file(s): ${[...chosen].map((f) => f.replace(".spec.ts", "")).join(", ") || "none"}`);
+    extra.push("--grep", ["@smoke", ...[...chosen].map((f) => f.replaceAll(".", "\\."))].join("|"));
+  }
+  if (process.env.E2E_DRY) process.exit(0);
 }
 const playwright = path.join(root, "node_modules/.bin/playwright"); // not through npx: a signal then reaches Playwright itself
 

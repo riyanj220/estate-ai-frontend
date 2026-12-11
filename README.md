@@ -59,14 +59,16 @@ while you work.
 
 **Workflow**
 1. While building: run the specs you touch, `npx playwright test tests/e2e/listing-images.spec.ts` (add `-g "text"` for one test).
-2. Before merging: `npm run test:e2e:changed` (the `@smoke` tests plus every test of the spec files changed against `main`).
-3. Full suite: CI only (`npm run test:e2e`, sharded).
+2. Before merging: `npm run test:e2e:related` (the `@smoke` tests plus the spec files your changes can affect).
+3. CI does the same on every push and pull request. The full suite (`npm run test:e2e`, sharded) runs there every night and on request
+   (Actions, "CI", Run workflow).
 
 | Command | What it does |
 | --- | --- |
 | `npx playwright test [file]` | Serial on shard 0 against `next dev` (stub 4010, app 3100); the simplest way to run one spec file |
 | `npm run test:e2e:smoke` | The `@smoke` tests only (about 80, across sign-in, register, profile, listings, edit, images, location, amenities, terms, admin, notifications, password) |
 | `npm run test:e2e:changed` | `@smoke` plus all tests of spec files changed against `main` (committed, staged, unstaged or new) |
+| `npm run test:e2e:related` | `@smoke` plus the spec files the changed source can affect, by the table in `tests/e2e/related.json` (the first rule whose path pattern fits a changed file; a changed file that no rule names runs the whole suite, as do `package.json`, `globals.css` and the stub backend). `E2E_BASE=<commit>` is what to compare with (`origin/main` by default) and `E2E_DRY=1` only prints the plan |
 | `npm run test:e2e` | The full suite as parallel shards; N = `E2E_SHARDS` or `min(3, cores - 1)` (a 2-core runner therefore runs serially) |
 | `E2E_SHARDS=3 E2E_ONLY=2 npm run test:e2e` | Only shard 2 of 3 (1-based), on its own ports |
 | `E2E_SERVER=dev npm run test:e2e` | Use `next dev` instead of a production build (`npm run test:e2e*` default to `next build` + `next start`, about 1.5 times faster) |

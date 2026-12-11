@@ -1,0 +1,171 @@
+{
+  "_about": "Which spec files a change of the source can affect (npm run test:e2e:related). A changed file is matched by the first rule whose pattern (a regular expression on its path) fits; a rule lists spec file names by a part of the name. A changed file that no rule names runs the whole suite, so a new folder is safe until it is given a rule. The nightly run and a manual run always take the whole suite. The generated API files (src/api) and this table itself run nothing extra: the type check and `api:check` cover the first.",
+  "rules": [
+    {
+      "paths": [
+        "^tests/e2e/related\\.json$",
+        "^src/api/"
+      ],
+      "specs": []
+    },
+    {
+      "paths": [
+        "\\.md$",
+        "^docs/"
+      ],
+      "specs": []
+    },
+    {
+      "paths": [
+        "^src/(components|lib)/messaging/",
+        "^src/app/\\(app\\)/messages/"
+      ],
+      "specs": [
+        "messaging",
+        "moderation",
+        "notifications",
+        "support-and-second-factor"
+      ]
+    },
+    {
+      "paths": [
+        "^src/(components|lib)/support/",
+        "^src/app/\\(app\\)/account/support/",
+        "^src/app/admin/\\(protected\\)/support/"
+      ],
+      "specs": [
+        "support-and-second-factor",
+        "admin"
+      ]
+    },
+    {
+      "paths": [
+        "^src/components/chat/"
+      ],
+      "specs": [
+        "assistant-",
+        "messaging",
+        "support-and-second-factor"
+      ]
+    },
+    {
+      "paths": [
+        "^src/(components|lib)/ai/",
+        "/assistant/",
+        "\\[id\\]/review/",
+        "^src/lib/listing/review"
+      ],
+      "specs": [
+        "assistant-",
+        "ai-notice",
+        "listing-extras"
+      ]
+    },
+    {
+      "paths": [
+        "^src/(components|lib)/search/"
+      ],
+      "specs": [
+        "natural-search",
+        "voice-search",
+        "listing-filters",
+        "browse-map",
+        "listings",
+        "agency-page",
+        "home"
+      ]
+    },
+    {
+      "paths": [
+        "^src/(components|lib)/map/"
+      ],
+      "specs": [
+        "listing-map",
+        "browse-map",
+        "public-listings"
+      ]
+    },
+    {
+      "paths": [
+        "^src/components/valuation/",
+        "^src/lib/listing/estimate"
+      ],
+      "specs": [
+        "estimate",
+        "listing-lifecycle"
+      ]
+    },
+    {
+      "paths": [
+        "^src/app/\\(public\\)/about-estimates/"
+      ],
+      "specs": [
+        "estimate",
+        "home"
+      ]
+    },
+    {
+      "paths": [
+        "^src/components/listing/",
+        "^src/lib/listing/",
+        "^src/app/\\(public\\)/listings/",
+        "^src/app/\\(public\\)/agencies/",
+        "^src/app/\\(app\\)/account/(listings|favourites)/"
+      ],
+      "specs": [
+        "listing",
+        "public-listings",
+        "favourites",
+        "agency-page",
+        "browse-map",
+        "home",
+        "estimate",
+        "assistant-review",
+        "moderation"
+      ]
+    },
+    {
+      "paths": [
+        "^src/(components|lib)/auth/",
+        "^src/lib/account/",
+        "^src/app/\\(public\\)/(sign-in|register|forgot-password|reset-password|verify-email|confirm-email-change)/",
+        "^src/app/\\(app\\)/account/(password|profile|closure|verification|notifications)/",
+        "^src/app/\\(app\\)/dashboard/"
+      ],
+      "specs": [
+        "sign-in",
+        "register",
+        "password",
+        "verify-email",
+        "profile",
+        "account-",
+        "agency-",
+        "notifications",
+        "home",
+        "error-sentences"
+      ]
+    },
+    {
+      "paths": [
+        "^src/app/admin/"
+      ],
+      "specs": [
+        "admin",
+        "moderation",
+        "agency-verification",
+        "account-"
+      ]
+    },
+    {
+      "paths": [
+        "^src/(components|lib)/reference/"
+      ],
+      "specs": [
+        "listing",
+        "admin-platform",
+        "agency-register",
+        "profile"
+      ]
+    }
+  ]
+}
