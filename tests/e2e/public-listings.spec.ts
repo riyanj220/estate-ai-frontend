@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Story 3.1, frontend half: the public browse and detail pages, rendered on the server from the stub's public endpoints.
 const id = (seq: number) => `00000000-0000-4000-b000-${String(seq).padStart(12, "0")}`;
-const PRIVATE = ["Cedar Lane", "Plot 12", "24.860000", "+923009998877", "Revision", "Street", "House number", "Latitude"];
+const PRIVATE = ["Cedar Lane", "Plot 12", "24.860000", "+923009998877", "Revision", "House number", "Latitude"];
 
 test.beforeEach(async ({ request }) => {
   await request.get(`${STUB_URL}/__reset`);
@@ -78,6 +78,8 @@ test("detail: advertiser, images, facts, seller-declared statements, description
   const body = await page.locator("main").innerText();
   const html = await page.content();
   for (const secret of PRIVATE) expect(body).not.toContain(secret);
+  // the field label "Street" as a word: the map's credit to "OpenStreetMap" is not it
+  expect(body).not.toMatch(/\bStreet\b/);
   for (const secret of ["Cedar Lane", "Plot 12", "24.860000", "+923009998877"]) expect(html).not.toContain(secret);
 });
 
