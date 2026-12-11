@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdvertiserLine } from "@/components/listing/advertiser-line";
+import { ListingMap } from "@/components/map/listing-map";
 import { ListingEstimatePanel } from "@/components/valuation/listing-estimate";
+import { areaOf } from "@/lib/map/places";
 import { FloorPlanView } from "@/components/listing/floor-plan-view";
 import { ListingFacts, priceText } from "@/components/listing/listing-facts";
 import { estimateFactors } from "@/lib/listing/estimate-factors";
@@ -67,6 +69,7 @@ export default async function ListingPage({ params }: Props) {
   const { listing, publishedOn } = result;
   const { fields, media } = listing;
   const place = [result.localityName, result.cityName].filter(Boolean).join(", ");
+  const area = areaOf(result.localityName);
   const [insight, registry, catalogue] = await Promise.all([
     fetchListingEstimate(listing.id),
     fetchPublicRegistry(),
@@ -152,6 +155,7 @@ export default async function ListingPage({ params }: Props) {
               <ListingFacts listing={listing} registry={registry} catalogue={catalogue} cityName={result.cityName} localityName={result.localityName} testId="listing" />
               {registry === null && <p className="state-note mt-3">{PREVIEW_DETAILS_FAILED}</p>}
             </section>
+            {area && <ListingMap area={area} />}
             <ListingEstimatePanel listingId={listing.id} initial={insight} factors={estimateFactors(listing)} />
             {listing.floorPlan && (
               <div className="card">
