@@ -26,10 +26,13 @@ function isFieldName(key: string): key is FieldName {
   return (FIELD_ORDER as string[]).includes(key);
 }
 
-export function SignInForm({ target }: { target: string }) {
+type Sample = { label: string; email: string; password: string };
+
+/** `samples`: accounts anyone may try the site with; the first is filled in, the buttons switch between them. */
+export function SignInForm({ target, samples = [] }: { target: string; samples?: Sample[] }) {
   const { signIn } = useSession();
   const router = useRouter();
-  const [values, setValues] = useState<Record<FieldName, string>>({ email: "", password: "" });
+  const [values, setValues] = useState<Record<FieldName, string>>({ email: samples[0]?.email ?? "", password: samples[0]?.password ?? "" });
   const [pending, setPending] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Fields>({});
   const [formErrors, setFormErrors] = useState<string[]>([]);
@@ -159,6 +162,26 @@ export function SignInForm({ target }: { target: string }) {
         <p ref={noticeRef} tabIndex={-1} role="alert" className="notice" data-testid="form-notice">
           {notice}
         </p>
+      )}
+      {samples.length > 0 && (
+        <div className="mb-4" role="group" aria-labelledby="sample-accounts">
+          <p id="sample-accounts" className="muted mb-2">
+            Try the site with a sample account:
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {samples.map((sample) => (
+              <button
+                key={sample.email}
+                type="button"
+                className={values.email === sample.email ? "primary-button m-0" : "secondary-button"}
+                aria-pressed={values.email === sample.email}
+                onClick={() => setValues({ email: sample.email, password: sample.password })}
+              >
+                {sample.label}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
       <form method="post" onSubmit={onSubmit} noValidate className="card" aria-busy={pending}>
         <Field name="email" label="Email address" errors={fieldErrors.email}>
