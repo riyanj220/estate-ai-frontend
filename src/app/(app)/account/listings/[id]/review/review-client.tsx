@@ -22,7 +22,6 @@ import {
   DESCRIPTION_OWN,
   DESCRIPTION_REFUSED,
   DESCRIPTION_SAVED,
-  DESCRIPTION_UNSAVED,
   DESCRIPTION_WRITTEN,
   NOT_A_DRAFT_REVIEW,
   WRITE_YOURSELF,
@@ -35,6 +34,9 @@ import { usePageshowRecheck } from "@/lib/auth/use-pageshow-recheck";
 import { ProfileLoadState, useResourceLoad, type ProfileFetch } from "@/lib/account/use-profile-load";
 import { useAmenityCatalogue, useLocationLists } from "@/lib/reference/use-reference";
 import { useRegistry, type Registry } from "@/lib/listing/use-registry";
+import type { Latest } from "../draft-editor";
+import { ImagesSection } from "../images-section";
+import { PublishSection, PublishedAllowance } from "../publish-section";
 
 const HEADING_ID = "review-title";
 
@@ -67,9 +69,9 @@ async function fetchDraft(id: string): Promise<ProfileFetch<Loaded>> {
 }
 
 /**
- * The review of a Draft (Stories 5.12 and 5.13): a preview of the whole listing, and one click by the owner that confirms every value
- * on it (what the assistant filled in counts only then). The description can be written by the assistant or by hand. Nothing here
- * publishes: that stays on the Draft page.
+ * The review of a Draft (Stories 5.12 and 5.13): a preview of the whole listing with its photos, and one click by the owner that
+ * confirms every value on it (what the assistant filled in counts only then) and publishes it. The description can be written by the
+ * assistant or by hand.
  */
 export function ReviewClient({ id, admin, ai }: { id: string; admin: boolean; ai: boolean }) {
   const signInPath = signInPathFor(`${LISTINGS_PATH}/${id}/review`, admin);
@@ -159,6 +161,10 @@ function Review({
   const [leftOut, setLeftOut] = useState<string[]>([]);
   const [askReplace, setAskReplace] = useState(false);
   const [busy, setBusy] = useState("");
+  const [imagesBusy, setImagesBusy] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [published, setPublished] = useState(false);
+  const [imagesError, setImagesError] = useState("");
   const running = useRef(false);
   const status = useRef<HTMLParagraphElement>(null);
   const mounted = useRef(true);
@@ -251,13 +257,62 @@ function Review({
     return next;
   }
 
-  /** The owner has seen the preview: everything on it is confirmed, then the Draft page takes over (publishing happens there). */
-  const proceed = () =>
-    run("proceed", async () => {
-      if (dirty) return say(DESCRIPTION_UNSAVED);
+  /** The owner has seen the preview: the same click that publishes first confirms everything on it. */
+  async function confirmAll(): Promise<number | null> {
+    let ready: number | null = null;
+    setImagesError("");
+    await run("proceed", async () => {
       const description = saved && unconfirmed.includes("description") ? ["description"] : [];
-      if (await confirmFields([...pending, ...description])) router.push(back);
+      ready = (await confirmFields([...pending, ...description]))?.revision ?? null;
     });
+    return ready;
+  }
+
+  /** The server named what is missing: said here, the photos next to the photo picker. */
+  function missing(fields: Record<string, string[]>): boolean {
+    const names = Object.keys(fields);
+    if (names.length === 0) return false;
+    if (names.includes("images")) setImagesError("Add at least one photo before publishing.");
+    const wanted = names.map((name) => (name === "images" ? "at least one photo" : reviewName(name, category)));
+    say(`Still needed before publishing: ${wanted.join(", ")}.`);
+    return true;
+  }
+
+  async function sessionLost() {
+    await onSessionGone();
+    router.replace(signInPath);
+  }
+
+  async function readLatest(): Promise<Latest> {
+    const answer = await fetchDraft(listing.id);
+    if (answer === "gone") return { kind: "gone" };
+    if (answer.kind !== "ready") return { kind: "error" };
+    return answer.profile.draft ? { kind: "found", listing: answer.profile.draft.listing } : { kind: "missing" };
+  }
+
+  /** A photo was added, moved or removed: take the Listing's newer revision (an older answer arriving late is ignored). */
+  function applyImages(next: ListingView) {
+    const newer = next.revision;
+    if (next.id !== listing.id || newer === null) return;
+    setImagesError("");
+    setDraft((now) => (newer < now.revision ? now : { ...now, listing: next, revision: newer }));
+  }
+
+  /** 409 on publish: read the Draft again and say so. */
+  async function reread(): Promise<"published" | "unchanged" | "handled"> {
+    const answer = await fetchDraft(listing.id);
+    if (answer === "gone") {
+      await sessionLost();
+      return "handled";
+    }
+    const next = answer.kind === "ready" ? answer.profile.draft : null;
+    if (next?.listing.status === "published") {
+      setPublished(true);
+      return "published";
+    }
+    if (next) accept(next);
+    return "unchanged";
+  }
 
   const save = () =>
     run("save", async () => {
@@ -325,11 +380,30 @@ function Review({
       say(DESCRIPTION_WRITTEN);
     });
 
+  if (published) {
+    return (
+      <section className="card space-y-4" data-testid="review-published">
+        <p role="status" tabIndex={-1} ref={(node) => node?.focus()} className="m-0 font-semibold">
+          Your listing is published. Everyone can see it now.
+          <PublishedAllowance />
+        </p>
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Link href={`/listings/${listing.id}`} className="primary-button m-0 inline-flex items-center justify-center no-underline">
+            View your listing
+          </Link>
+          <Link href={back} className={SECONDARY_LINK}>
+            Manage it
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <>
       <p className="muted">
-        Here is your listing. If something is not right, edit the draft or tell the assistant. When it looks good, continue: that confirms
-        these details. Nothing is published from this page.
+        Here is your listing. Add your photos and check the details; if something is not right, edit the draft or tell the assistant.
+        Publishing confirms these details.
       </p>
       <p ref={status} tabIndex={-1} role="status" className={message ? "notice" : "sr-only"} data-testid="review-status">
         {message}
@@ -350,7 +424,7 @@ function Review({
           })}
         </dl>
       </section>
-      <section className="card" aria-labelledby="review-description" aria-busy={busy === "write"}>
+      <section className="card mb-6" aria-labelledby="review-description" aria-busy={busy === "write"}>
         <h2 id="review-description" className="section-title mb-3">
           Description
         </h2>
@@ -408,20 +482,50 @@ function Review({
           </p>
         )}
       </section>
-      <div className="mt-6 flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          {assistant && (
-            <Link href={assistant} className={SECONDARY_LINK}>
-              Back to AI assistant
-            </Link>
-          )}
-          <Link href={back} className={SECONDARY_LINK}>
-            Edit draft
+      <ImagesSection
+        listingId={listing.id}
+        revision={listing.revision}
+        media={listing.media}
+        onListing={applyImages}
+        locked={busy !== "" || publishing}
+        publishError={imagesError || undefined}
+        onBusyChange={setImagesBusy}
+        refresh={readLatest}
+        onSessionGone={sessionLost}
+        onNotFound={() => say(LISTING_NOT_FOUND)}
+      />
+      {!listing.restricted && (
+        <PublishSection
+          listingId={listing.id}
+          revision={revision}
+          stamp={String(revision)}
+          dirty={dirty}
+          blocked={imagesBusy || (busy !== "" && busy !== "proceed")}
+          saveRunning={() => running.current}
+          onBusyChange={setPublishing}
+          onSessionGone={sessionLost}
+          onNotFound={() => say(LISTING_NOT_FOUND)}
+          onInvalid={missing}
+          onPublished={() => setPublished(true)}
+          onStale={async () => {
+            await reread();
+            say(CHANGED_ELSEWHERE);
+          }}
+          onConflict={reread}
+          formState="ready"
+          prepare={confirmAll}
+          label="Looks good, publish listing"
+        />
+      )}
+      <div className="mt-6 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row">
+        {assistant && (
+          <Link href={assistant} className={SECONDARY_LINK}>
+            Back to AI assistant
           </Link>
-        </div>
-        <button type="button" className="primary-button m-0" aria-disabled={busy ? true : undefined} onClick={() => void proceed()}>
-          {busy === "proceed" ? "Saving…" : "Looks good, continue to publish"}
-        </button>
+        )}
+        <Link href={back} className={SECONDARY_LINK}>
+          Edit draft
+        </Link>
       </div>
       {notice}
     </>

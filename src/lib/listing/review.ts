@@ -10,7 +10,6 @@ export const NOT_A_DRAFT_REVIEW = "Only a draft needs a review.";
 export const CHANGED_ELSEWHERE = "This listing changed meanwhile. Check the values again.";
 export const CONFIRM_REFUSED = "That value could not be confirmed. Check it in the form.";
 export const DESCRIPTION_SAVED = "Your description was saved.";
-export const DESCRIPTION_UNSAVED = "Save your description first, then continue.";
 export const DESCRIPTION_REFUSED = "The description could not be saved. Use plain text without phone numbers, email addresses or links.";
 export const DESCRIPTION_WRITTEN = "A description was written from your confirmed details. Check it, then keep it or edit it.";
 export const DESCRIPTION_NOTHING = "Fill in and confirm some details first.";

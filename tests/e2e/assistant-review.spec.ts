@@ -35,10 +35,21 @@ test("@smoke an assistant price blocks publishing until the preview is accepted 
   await expect(page.getByRole("button", { name: /^Confirm / })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Edit draft" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to AI assistant" })).toBeVisible();
-  await page.getByRole("button", { name: "Looks good, continue to publish" }).click();
-  await expect(page).toHaveURL(new RegExp(`${DRAFT}$`));
-  await page.getByTestId("publish-button").click();
-  await expect(page.getByTestId("published-allowance")).toBeVisible();
+  await page.getByRole("button", { name: "Looks good, publish listing" }).click();
+  await expect(page.getByTestId("review-published")).toContainText("Your listing is published.");
+  await expect(page.getByRole("link", { name: "View your listing" })).toHaveAttribute("href", /^\/listings\//);
+});
+
+test("a listing without a photo is not published, and the photo is added on the same page", async ({ page, request }) => {
+  await open(page, request);
+  await request.get(`${STUB_URL}/__listings-preset?value=publish_no_image`);
+  await page.reload();
+  await page.getByRole("button", { name: "Looks good, publish listing" }).click();
+  await expect(status(page)).toContainText("Still needed before publishing: at least one photo.");
+  await page.getByLabel("Add images").setInputFiles({ name: "front.png", mimeType: "image/png", buffer: Buffer.from("89504e470d0a1a0a", "hex") });
+  await expect(page.getByText("1 of 10 images")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Looks good, publish listing" }).click();
+  await expect(page.getByTestId("review-published")).toBeVisible();
 });
 
 test("a written description shows its claims, can be edited, and a manual one is replaced only on request", async ({ page, request }) => {
@@ -50,8 +61,8 @@ test("a written description shows its claims, can be edited, and a manual one is
   await expect(page.getByTestId("review-description-unconfirmed")).toBeVisible();
 
   await description(page).fill("My own words about the house.");
-  await page.getByRole("button", { name: "Looks good, continue to publish" }).click();
-  await expect(status(page)).toContainText("Save your description first");
+  await expect(page.getByTestId("publish-button")).toHaveAttribute("aria-disabled", "true"); // unsaved words are not published over
+  await expect(page.getByTestId("publish-reason")).toContainText("Save your changes before publishing");
   await page.getByRole("button", { name: "Save description" }).click();
   await expect(status(page)).toContainText("Your description was saved.");
   await page.getByRole("button", { name: "Write it with AI" }).click();

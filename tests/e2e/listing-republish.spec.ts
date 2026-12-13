@@ -387,6 +387,7 @@ test("sold and rented pages say to archive first beside the Archive action and o
 
 for (const viewport of viewports) {
   test(`axe at ${viewport.name}: archived, errors, quota exhausted, free and counted outcomes, sold note`, async ({ page, request }) => {
+    test.slow(); // one scan per state of the page
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await open(page, request);
     await expectNoViolations(page, `${viewport.name} archived with Republish`);

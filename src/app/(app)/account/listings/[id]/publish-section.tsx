@@ -157,7 +157,13 @@ export function PublishSection({
   onConflict,
   onForbidden,
   formState,
+  prepare,
+  label,
 }: {
+  /** Work to do in the same click, before the request (the review page confirms the details): the revision to publish, or null to stop. */
+  prepare?: () => Promise<number | null>;
+  /** The button's words, where the section's own are not enough. */
+  label?: string;
   mode?: PublishMode;
   listingId: string;
   revision: number | null;
@@ -243,7 +249,7 @@ export function PublishSection({
 
   async function publish(again = true): Promise<void> {
     if (running.current) return;
-    const base = latest.current.revision;
+    let base = latest.current.revision;
     const now = latest.current;
     if (now.blocked || now.dirty || now.formState !== "ready" || saveRunning() || imageLockHeld()) {
       // Declined: the form changed (or something started) since the click; say so instead of doing nothing.
@@ -260,24 +266,31 @@ export function PublishSection({
     setWorking(true);
     setNote(null);
     onBusyChange(true);
-    // A new attempt (an edit, a new revision) gets a new key; a retry of the same attempt reuses it.
-    if (!attempt.current || attempt.current.stamp !== latest.current.stamp) attempt.current = { key: newIdempotencyKey(), stamp: latest.current.stamp };
-    const key = attempt.current.key;
     let retryWithNewKey = false;
     try {
+      let stampNow = latest.current.stamp;
+      if (prepare) {
+        base = await prepare();
+        if (base === null) return;
+        stampNow = String(base); // the preparation may have made a new revision
+      }
+      // A new attempt (an edit, a new revision) gets a new key; a retry of the same attempt reuses it.
+      if (!attempt.current || attempt.current.stamp !== stampNow) attempt.current = { key: newIdempotencyKey(), stamp: stampNow };
+      const key = attempt.current.key;
+      const revisionSent = base;
       const api = await getApi();
       const send = async (csrf: string) =>
         withTimeout((signal) =>
           republish
             ? api.POST("/api/v1/listings/{listing_id}/republish", {
                 params: { path: { listing_id: listingId }, header: { "Idempotency-Key": key } },
-                body: { base_revision: base },
+                body: { base_revision: revisionSent },
                 headers: { "X-CSRFToken": csrf },
                 signal,
               })
             : api.POST("/api/v1/listings/{listing_id}/publish", {
                 params: { path: { listing_id: listingId }, header: { "Idempotency-Key": key } },
-                body: { base_revision: base },
+                body: { base_revision: revisionSent },
                 headers: { "X-CSRFToken": csrf },
                 signal,
               }),
@@ -329,7 +342,7 @@ export function PublishSection({
       }
       if (response.status === 409) {
         attempt.current = null;
-        if (code === "stale_revision") return await onStale(error, base);
+        if (code === "stale_revision") return await onStale(error, revisionSent);
         if (code === "conflict") {
           // Re-read: published elsewhere switches the page; a draft that still is one means nothing was published, so Publish stays.
           if ((await onConflict()) === "unchanged") show({ text: copy.failed, kind: "other" });
@@ -430,7 +443,7 @@ export function PublishSection({
         onClick={() => void publish()}
         data-testid={`${id}-button`}
       >
-        {working ? copy.busyLabel : copy.label}
+        {working ? copy.busyLabel : (label ?? copy.label)}
       </button>
     </section>
   );
