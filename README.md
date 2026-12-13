@@ -1,5 +1,7 @@
 # EstateAI frontend
 
+To run the whole application with Docker, see `docs/docker.md` in the backend repository (`estate-ai-backend`).
+
 Next.js 16 (App Router, TypeScript strict, Tailwind) frontend for EstateAI, an intelligent
 property marketplace. The backend lives in
 [estate-ai-backend](https://github.com/riyanj220/estate-ai-backend); planning documents
