@@ -1,4 +1,4 @@
-# The frontend image of the Docker package (the backend repository's docs/docker.md).
+# The frontend image of the Docker package (the backend repository's docs/guides/docker.md).
 FROM node:24-slim AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./

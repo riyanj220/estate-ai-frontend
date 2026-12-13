@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "About AI Price Estimates | EstateAI" };
 
-// The facts here follow the backend's docs/valuation.md: change them together.
+// The facts here follow the backend's docs/modules/valuation.md: change them together.
 export default function AboutEstimatesPage() {
   return (
     <div className="space-y-5">

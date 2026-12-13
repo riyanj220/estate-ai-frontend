@@ -295,7 +295,7 @@ export function latestDetail(def: FieldDef, value: string): string {
   if (def.type === "enum") return choiceLabel(def.id, value);
   if (def.type === "amenities") return CATALOGUE_UNAVAILABLE_LINE; // the editor words this itself, from the catalogue; no label is guessed from a bare code
   // Every decimal shows its registry scale ("35.00", "1,200.50") except the area fields, the hand-listed exceptions that keep the trimmed
-  // form ("2,400.5"). The payload carries no marker for them, so this list is the rule (documented in the README).
+  // form ("2,400.5"). The payload carries no marker for them, so this list is the rule (documented in docs/backend.md).
   if (def.type === "decimal") return TRIMMED_DECIMALS.includes(def.id) || def.scale === null ? formatArea(value) : formatMoney(value, def.scale);
   if (def.type === "money") return `${def.currency ?? "PKR"} ${formatMoney(value, def.scale ?? 2)}`;
   return value;

@@ -390,7 +390,7 @@ test("reset privacy: no token or password in storage, console, URL or page HTML;
   page.on("console", (message) => logs.push(message.text()));
   const response = await page.goto(LINK);
   // The dev server already sends no-store, so only the referrer policy proves our rule here; the config test above
-  // asserts both, and the production check (README) covers prerendering.
+  // asserts both, and the production check (docs/testing.md) covers prerendering.
   expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
   expect(response?.headers()["cache-control"]).toContain("no-store");
   await newPassword(page).fill(NEW_PASSWORD);
@@ -401,7 +401,7 @@ test("reset privacy: no token or password in storage, console, URL or page HTML;
     session: JSON.stringify({ ...sessionStorage }),
     cookie: document.cookie,
     // Rendered markup only: the dev server embeds the requested URL in framework script payloads; the
-    // production build is checked separately (README), where the page is prerendered and carries no token.
+    // production build is checked separately (docs/testing.md), where the page is prerendered and carries no token.
     html: [...document.body.querySelectorAll("script")].reduce((html, el) => html.replace(el.outerHTML, ""), document.body.outerHTML),
     url: location.href,
   }));

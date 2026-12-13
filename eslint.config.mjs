@@ -5,7 +5,7 @@ import nextTs from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Layers (see "Source layout" in README.md): routes use features, features use `ui` and `lib`, never the other way round.
+  // Layers (see docs/structure.md): routes use features, features use `ui` and `lib`, never the other way round.
   {
     files: ["src/lib/**/*.{ts,tsx}"],
     rules: { "no-restricted-imports": ["error", { patterns: [{ group: ["@/components/*", "@/app/*", "**/components/**"], message: "lib must not import components or routes." }] }] },

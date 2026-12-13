@@ -10,5 +10,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Project conventions
 
-- Modular by feature: new files go in `src/components/<feature>` or `src/lib/<feature>` (see "Source layout" in README.md), never loose in `src/components` or `src/lib`.
+- Modular by feature: new files go in `src/components/<feature>` or `src/lib/<feature>` (see docs/structure.md), never loose in `src/components` or `src/lib`.
 - Styling is Tailwind, inline in the component; only shared styles in `src/app/globals.css`.
