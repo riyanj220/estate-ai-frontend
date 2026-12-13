@@ -1,8 +1,34 @@
-# EstateAI frontend
+<p align="center">
+  <img src="docs/images/logo.svg" width="80" height="80" alt="EstateAI icon">
+</p>
 
-The website of EstateAI, a property marketplace for Karachi with AI-assisted listing and search.
-Next.js 16 (App Router), strict TypeScript and Tailwind. The backend, and the documentation of the
-product as a whole, is [`estate-ai-backend`](https://github.com/riyanj220/estate-ai-backend).
+<h1 align="center">EstateAI Website</h1>
+
+<p align="center">
+  <a href="#documentation">Documentation</a> &bull;
+  <a href="https://github.com/riyanj220/estate-ai-frontend/issues/new?labels=bug">Report Bug</a> &bull;
+  <a href="https://github.com/riyanj220/estate-ai-frontend/issues/new?labels=enhancement">Request Feature</a>
+</p>
+
+<p align="center">
+  <strong>Property in Karachi, with AI to list it, find it and price it.</strong>
+</p>
+
+<p align="center">
+  <a href="#run-it"><img src="https://img.shields.io/badge/RUN_IT-00a2ed?style=for-the-badge" alt="Run it"></a>
+  &nbsp;
+  <a href="#documentation"><img src="https://img.shields.io/badge/DOCUMENTATION-f77f00?style=for-the-badge" alt="Documentation"></a>
+  &nbsp;
+  <a href="https://github.com/riyanj220/estate-ai-backend"><img src="https://img.shields.io/badge/BACKEND_REPO-00a2ed?style=for-the-badge" alt="Backend repository"></a>
+  &nbsp;
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/POWERED_BY-NEXT.JS-black?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Powered by Next.js"></a>
+</p>
+
+---
+
+The website of EstateAI. Next.js 16 (App Router), strict TypeScript and Tailwind. The backend, and
+the documentation of the product as a whole, is
+[`estate-ai-backend`](https://github.com/riyanj220/estate-ai-backend).
 
 ## Run it
 
