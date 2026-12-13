@@ -17,7 +17,8 @@ const smoke = argv.includes("--smoke");
 const changed = argv.includes("--changed");
 const related = argv.includes("--related");
 // Smoke and changed runs are small: one shard unless E2E_SHARDS says otherwise.
-const count = Math.max(1, Number(process.env.E2E_SHARDS) || (smoke || changed || related ? 1 : Math.min(3, os.cpus().length - 1)));
+const fullCount = Math.max(1, Number(process.env.E2E_SHARDS) || Math.min(3, os.cpus().length - 1));
+let count = smoke || changed || related ? Math.max(1, Number(process.env.E2E_SHARDS) || 1) : fullCount;
 const only = process.env.E2E_ONLY ? Number(process.env.E2E_ONLY) : null;
 const extra = argv.filter((a) => a !== "--smoke" && a !== "--changed" && a !== "--related");
 if (smoke || changed) {
@@ -57,6 +58,7 @@ if (related) {
     else for (const part of rule.specs) known.filter((f) => f.includes(part)).forEach((f) => chosen.add(f));
   }
   if (everything) {
+    count = fullCount; // the whole suite is split like a full run, with the longer timeouts that brings
     console.log(`e2e: the whole suite (${everything})`);
   } else {
     console.log(`e2e: smoke plus ${chosen.size} related spec file(s): ${[...chosen].map((f) => f.replace(".spec.ts", "")).join(", ") || "none"}`);

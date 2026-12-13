@@ -83,6 +83,11 @@ async function openDraft(page: Page, request: APIRequestContext, which = "images
 
 async function expectNoViolations(page: Page, label: string) {
   await expect(page).toHaveTitle(/.+/); // the title can stream in after the body on a production server
+  // a button fading in is not the colour anyone reads: let the transitions end before the contrast is judged
+  await page.evaluate(() => {
+    const ending = document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => null));
+    return Promise.race([Promise.all(ending), new Promise((resolve) => setTimeout(resolve, 1000))]); // one that never ends is not waited for
+  });
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations, label).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), `${label} overflow`).toBe(false);
@@ -962,6 +967,7 @@ test("one polite live region in the section, and the controls are keyboard opera
 
 for (const viewport of viewports) {
   test(`accessibility (${viewport.name}): the Images section in its states has no axe violations`, async ({ page, request }) => {
+    test.slow(); // six scans of the page
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await openDraft(page, request, "images_none");
     await expectNoViolations(page, "empty");
