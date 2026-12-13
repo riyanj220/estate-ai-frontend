@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   // Parallel e2e shards each run their own dev server and need their own build directory (set by playwright.config.ts).
   distDir: process.env.NEXT_DIST_DIR || ".next",
   allowedDevOrigins: ["127.0.0.1"],
+  // The Docker image carries only what the server needs (Dockerfile sets this).
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   // Next.js buffers a request body for a proxied path up to this size (default 10 MB) and answers 500 beyond it, even with `/api/` excluded
   // from the page proxy's matcher. Uploads are at most 6 MiB (the backend's cap, which refuses a bigger body itself with a 400), and the
   // Images section never sends more, so this only makes sure a bigger body reaches the backend's own answer. `check:prod-listings` proves it.
