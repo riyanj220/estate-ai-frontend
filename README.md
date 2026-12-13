@@ -5,9 +5,7 @@
 <h1 align="center">EstateAI Website</h1>
 
 <p align="center">
-  <a href="#documentation">Documentation</a> &bull;
-  <a href="https://github.com/riyanj220/estate-ai-frontend/issues/new?labels=bug">Report Bug</a> &bull;
-  <a href="https://github.com/riyanj220/estate-ai-frontend/issues/new?labels=enhancement">Request Feature</a>
+  <a href="docs/">Documentation</a>
 </p>
 
 <p align="center">
@@ -15,13 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="#run-it"><img src="https://img.shields.io/badge/RUN_IT-00a2ed?style=for-the-badge" alt="Run it"></a>
-  &nbsp;
-  <a href="#documentation"><img src="https://img.shields.io/badge/DOCUMENTATION-f77f00?style=for-the-badge" alt="Documentation"></a>
-  &nbsp;
   <a href="https://github.com/riyanj220/estate-ai-backend"><img src="https://img.shields.io/badge/BACKEND_REPO-00a2ed?style=for-the-badge" alt="Backend repository"></a>
   &nbsp;
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/POWERED_BY-NEXT.JS-black?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Powered by Next.js"></a>
+  &nbsp;
+  <a href="https://groq.com/"><img src="https://img.shields.io/badge/POWERED_BY-GROQ_%2F_GEMINI-black?style=for-the-badge" alt="Powered by Groq and Gemini"></a>
 </p>
 
 ---
@@ -72,8 +68,8 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000>. To run everything with Docker instead, see `docs/guides/docker.md` in the
-backend repository.
+Open <http://localhost:3000>. To run everything with Docker instead, see the
+[Docker guide](https://github.com/riyanj220/estate-ai-backend/blob/main/docs/guides/docker.md).
 
 ## Documentation
 
