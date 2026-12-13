@@ -21,6 +21,7 @@ import {
   SAVED_HEADING,
   SEND_CONFLICT,
   TURN_TIMEOUT_MS,
+  DONE_MESSAGE,
   appliedText,
   readNextStep,
   readSession,
@@ -39,6 +40,7 @@ import { failureMessage, thrownMessage } from "@/lib/http/request-errors";
 import { useSession } from "@/lib/auth/session";
 import { usePageshowRecheck } from "@/lib/auth/use-pageshow-recheck";
 import { ProfileLoadState, useResourceLoad, type ProfileFetch } from "@/lib/account/use-profile-load";
+import { DetailCards } from "./detail-cards";
 import { ListingExtras } from "./listing-extras";
 import { NextQuestion } from "./next-question";
 
@@ -184,6 +186,9 @@ function Chat({
   const [nextStep, setNextStep] = useState(() => readNextStep(session.next_step));
   const [summary, setSummary] = useState(() => readSummary(session.summary));
   const [photoCount, setPhotoCount] = useState(0); // moves when the chat's own photo step uploads
+  const [saves, setSaves] = useState(0); // moves when a detail card or the side panel saves
+  // The detail cards open by themselves when the stand-out stage begins; after that the Seller opens and closes them.
+  const [cards, setCards] = useState<"auto" | "open" | "closed">("auto");
   const [text, setText] = useState("");
   const [sending, setSending] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
@@ -300,6 +305,15 @@ function Chat({
     withNotice(() => void send(message));
   }
 
+  const cardsReady = nextStep !== null && (nextStep.kind !== "required" || nextStep.in_form);
+  const cardsOpen = cardsReady && (cards === "open" || (cards === "auto" && nextStep.kind === "enrich"));
+
+  function finishCards() {
+    setCards("closed");
+    // The server's one-at-a-time questions cover the same ground, so they end here too.
+    if (nextStep?.kind === "enrich") quick(DONE_MESSAGE);
+  }
+
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
@@ -337,7 +351,28 @@ function Chat({
             ))}
             {sending !== null && <Turn message={sending} />}
           </ol>
-          {nextStep && sending === null && (
+          {cardsOpen && (
+            <DetailCards
+              listingId={session.listing_id}
+              signInPath={signInPath}
+              version={turns.length + photoCount + saves}
+              className={THEIRS}
+              onSaved={async () => {
+                setCards("open");
+                setSaves((count) => count + 1);
+                await reread();
+              }}
+              onFinish={finishCards}
+            />
+          )}
+          {cardsReady && !cardsOpen && sending === null && (
+            <p className="mt-4">
+              <button type="button" className="secondary-button min-h-0 px-3 py-1.5 text-[0.875rem]" onClick={() => setCards("open")}>
+                Add more details
+              </button>
+            </p>
+          )}
+          {nextStep && !cardsOpen && sending === null && (
             <NextQuestion
               step={nextStep}
               className={THEIRS}
@@ -407,7 +442,14 @@ function Chat({
             </div>
           </div>
         )}
-        <ListingExtras listingId={session.listing_id} version={turns.length + photoCount} onChanged={reread} />
+        <ListingExtras
+          listingId={session.listing_id}
+          version={turns.length + photoCount + saves}
+          onChanged={async () => {
+            setSaves((count) => count + 1);
+            await reread();
+          }}
+        />
         {summary.length > 0 && (
           <div className="card" data-testid="chat-summary">
             <p className="mb-2 font-serif text-[1.125rem] font-semibold">On your listing so far:</p>

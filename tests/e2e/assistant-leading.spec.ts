@@ -70,19 +70,39 @@ async function say(page: Page, text: string) {
   await expect(page.getByTestId("chat-reply")).toHaveCount(1);
 }
 
-test("after the essentials it asks what makes the listing stand out: pick several, then add them", async ({ page, request }) => {
+const cards = (page: Page) => page.getByTestId("detail-cards");
+
+test("after the essentials it asks the other details one at a time: a tap saves and the next one shows", async ({ page, request }) => {
   await start(page, request, "stand_out");
   await say(page, "Here is everything");
-  const next = page.getByTestId("chat-next");
-  await expect(next).toContainText("A few quick taps will help it stand out");
   await expect(page.getByTestId("chat-strength")).toContainText("55% complete");
-  const mosque = next.getByRole("button", { name: "Mosque" });
-  await mosque.click();
-  await expect(mosque).toHaveAttribute("aria-pressed", "true");
-  await next.getByRole("button", { name: "Park" }).click();
-  await expect(next.getByRole("button", { name: "I’m done" })).toBeVisible();
-  await next.getByRole("button", { name: "Add these 2" }).click();
-  await expect.poll(() => sentMessages(request)).toContain("Amenities: Mosque, Park");
+  const deck = cards(page);
+  await expect(deck).toContainText("You can skip");
+  // the features first: several may be ticked, then saved together
+  await expect(deck).toContainText("Tap all that apply");
+  const elevator = deck.getByRole("button", { name: "Elevator" });
+  await elevator.click();
+  await expect(deck.getByRole("button", { name: "✓ Elevator" })).toHaveAttribute("aria-pressed", "true");
+  await deck.getByRole("button", { name: "Save and next" }).click();
+  // then a count, answered by one tap, which can be taken back
+  await expect(deck).toContainText("How many kitchens?");
+  await deck.getByRole("button", { name: "2", exact: true }).click();
+  await expect(page.getByTestId("detail-saved")).toContainText("Kitchens: 2");
+  await expect(deck).not.toContainText("How many kitchens?");
+  await page.getByTestId("detail-saved").getByRole("button", { name: "Undo" }).click();
+  await expect(deck).toContainText("How many kitchens?");
+  // another number is typed; a question or a whole topic can be skipped
+  await deck.getByLabel("How many kitchens?: another number").fill("6");
+  await deck.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByTestId("detail-saved")).toContainText("Kitchens: 6");
+  await deck.getByRole("button", { name: "Skip this topic" }).click();
+  await expect(deck).not.toContainText("Rooms and parking");
+  await deck.getByRole("button", { name: "I’m done" }).click();
+  await expect(deck).toHaveCount(0);
+  await expect.poll(() => sentMessages(request)).toEqual(["Here is everything", "I'm done"]);
+  // and the questions can be opened again
+  await page.getByRole("button", { name: "Add more details" }).click();
+  await expect(cards(page)).toBeVisible();
 });
 
 test("photos are added inside the chat, and then the review is offered", async ({ page, request }) => {
