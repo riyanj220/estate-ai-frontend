@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   // Parallel e2e shards each run their own dev server and need their own build directory (set by playwright.config.ts).
   distDir: process.env.NEXT_DIST_DIR || ".next",
   allowedDevOrigins: ["127.0.0.1"],
+  // No floating Next.js badge over the pages in `next dev` (errors are still shown).
+  devIndicators: false,
   // The Docker image carries only what the server needs (Dockerfile sets this).
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   // Next.js buffers a request body for a proxied path up to this size (default 10 MB) and answers 500 beyond it, even with `/api/` excluded
