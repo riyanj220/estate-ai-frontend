@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { AdvertiserLine } from "@/components/listing/advertiser-line";
 import { ListingMap } from "@/components/map/listing-map";
 import { ListingEstimatePanel } from "@/components/valuation/listing-estimate";
-import { areaOf } from "@/lib/map/places";
 import { FloorPlanView } from "@/components/listing/floor-plan-view";
 import { ListingFacts, priceText } from "@/components/listing/listing-facts";
 import { estimateFactors } from "@/lib/listing/estimate-factors";
@@ -17,7 +16,7 @@ import type { AmenityCatalogueList } from "@/lib/listing/amenities";
 import { FavouritesProvider } from "@/lib/listing/favourites";
 import { summaryOf } from "@/lib/listing/listing-labels";
 import { PREVIEW_DETAILS_FAILED, PREVIEW_NO_IMAGES } from "@/lib/listing/listing-messages";
-import { BROWSE_PATH, fetchDetail, fetchListingEstimate, fetchPublicAmenities, fetchPublicRegistry, publishedText } from "@/lib/listing/public-listings";
+import { BROWSE_PATH, fetchAreas, fetchDetail, fetchListingEstimate, fetchPublicAmenities, fetchPublicRegistry, publishedText } from "@/lib/listing/public-listings";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -69,8 +68,8 @@ export default async function ListingPage({ params }: Props) {
   const { listing, publishedOn } = result;
   const { fields, media } = listing;
   const place = [result.localityName, result.cityName].filter(Boolean).join(", ");
-  const area = areaOf(result.localityName);
-  const [insight, registry, catalogue] = await Promise.all([
+  const [[area], insight, registry, catalogue] = await Promise.all([
+    fetchAreas([result.localityId]),
     fetchListingEstimate(listing.id),
     fetchPublicRegistry(),
     listing.details.amenities ? fetchPublicAmenities() : ({ status: "idle", items: [] } satisfies AmenityCatalogueList),

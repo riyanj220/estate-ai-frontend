@@ -8,7 +8,7 @@ import { priceText } from "@/components/listing/listing-facts";
 import { pinsOf } from "@/lib/map/places";
 import { FavouritesProvider } from "@/lib/listing/favourites";
 import { browseHref, parameterTitle, without, type FilterSchema, type Places } from "@/lib/search/listing-filters";
-import type { BrowseResult } from "@/lib/listing/public-listings";
+import { fetchAreas, type BrowseResult } from "@/lib/listing/public-listings";
 
 type Props = {
   path: string;
@@ -21,7 +21,7 @@ type Props = {
 };
 
 /** The filter panel, the cards and the paging of a public list (the marketplace and one Agency's), with all its states. */
-export function ListingResults({ path, query, result, schema, places, empty }: Props) {
+export async function ListingResults({ path, query, result, schema, places, empty }: Props) {
   const href = (search: URLSearchParams) => browseHref(path, search);
   const firstPage = without(query, "cursor");
   const narrowed = [...firstPage.keys()].some((name) => name !== "sort" && name !== "limit");
@@ -29,6 +29,7 @@ export function ListingResults({ path, query, result, schema, places, empty }: P
   // A refused cursor alone is a bad page link; any other refused parameter is a bad filter.
   const refused = Object.keys(problems).filter((name) => name !== "cursor");
 
+  const areas = result.kind === "ok" ? await fetchAreas(result.cards.map((card) => card.localityId)) : [];
   return (
     <>
       {schema ? (
@@ -121,8 +122,9 @@ export function ListingResults({ path, query, result, schema, places, empty }: P
                   id: card.listing.id,
                   title: card.listing.fields.title ?? "Untitled listing",
                   price: priceText(card.listing.fields),
-                  locality: card.localityName,
+                  localityId: card.localityId,
                 })),
+                areas,
               )}
             >
               <FavouritesProvider>

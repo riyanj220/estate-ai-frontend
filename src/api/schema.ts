@@ -2501,6 +2501,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The maps of some localities
+         * @description Public. For each `locality` id asked (at most 50), its centre and the places around it, from OpenStreetMap (© OpenStreetMap contributors). A locality with no map, and an unknown or malformed id, is left out.
+         */
+        get: operations["list_area_maps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/filters": {
         parameters: {
             query?: never;
@@ -3227,6 +3247,38 @@ export interface components {
          * @enum {string}
          */
         ApprovalAuthorityEnum: "lda" | "cda" | "kda" | "rda" | "fda" | "mda" | "gda" | "bda" | "peshawar_development_authority" | "private_society" | "none" | "other";
+        /** @description Allowlist. A locality's centre and surroundings: nothing of any Listing. */
+        AreaMap: {
+            /** Format: uuid */
+            locality_id: string;
+            name: string;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            places: components["schemas"]["AreaPlace"][];
+        };
+        AreaMapList: {
+            items: components["schemas"]["AreaMap"][];
+        };
+        AreaPlace: {
+            kind: components["schemas"]["AreaPlaceKindEnum"];
+            name: string;
+            metres: number;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+        };
+        /**
+         * @description * `mosque` - mosque
+         *     * `school` - school
+         *     * `hospital` - hospital
+         *     * `park` - park
+         *     * `gym` - gym
+         * @enum {string}
+         */
+        AreaPlaceKindEnum: "mosque" | "school" | "hospital" | "park" | "gym";
         /**
          * @description * `sqft` - sqft
          *     * `sqyd` - sqyd
@@ -17706,6 +17758,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying, when known. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    list_area_maps: {
+        parameters: {
+            query?: {
+                /** @description Locality ids */
+                locality?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The maps there are */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaMapList"];
+                };
+            };
+            /** @description Bad request or validation error */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
                 };
             };
             /** @description Too many requests */

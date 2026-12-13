@@ -4,6 +4,7 @@ import { readAmenityCatalogue, type AmenityCatalogueList } from "./amenities";
 import { getApi } from "../http/api";
 import { SENTENCE_CODES } from "../http/error-sentences";
 import { readListingEstimate, type ListingEstimate } from "./estimate";
+import { readAreas, type Area } from "../map/places";
 import { readErrorBody } from "../forms/forms";
 import { readFilterSchema, type FilterSchema, type Places } from "../search/listing-filters";
 import { isIsoDate, isListingId, readListing, type ListingView } from "./listing-labels";
@@ -26,6 +27,8 @@ export type PublicCard = {
   listing: ListingView;
   cityName: string | null;
   localityName: string | null;
+  /** The locality's id, to ask for its map. */
+  localityId: string | null;
   coverUrl: string | null;
   publishedOn: string | null;
   /** Null when the answer is not readable: nothing is then claimed about the advertiser. */
@@ -42,6 +45,10 @@ export type DetailResult = ({ kind: "ok" } & Omit<PublicCard, "coverUrl">) | { k
 const placeName = (place: unknown): string | null => {
   const name = typeof place === "object" && place !== null ? (place as { name?: unknown }).name : null;
   return typeof name === "string" && name.trim() ? name.trim() : null;
+};
+const placeId = (place: unknown): string | null => {
+  const id = typeof place === "object" && place !== null ? (place as { id?: unknown }).id : null;
+  return typeof id === "string" && isListingId(id) ? id : null;
 };
 const dateText = (value: unknown): string | null => (typeof value === "string" && isIsoDate(value) ? value : null);
 
@@ -79,6 +86,7 @@ export function readCard(card: components["schemas"]["PublicListingCard"]): Publ
     listing,
     cityName: placeName(card.city),
     localityName: placeName(card.locality),
+    localityId: placeId(card.locality),
     coverUrl: coverOf(card.cover_url, card.id),
     publishedOn: dateText(card.published_on),
     advertiser: advertiserOf(card.advertiser),
@@ -185,11 +193,24 @@ export const fetchDetail = cache(async (id: string): Promise<DetailResult> => {
     if (!response.ok || !data) return { kind: "error" };
     const listing = readPreview(data, id);
     if (!listing) return { kind: "error" };
-    return { kind: "ok", listing, cityName: placeName(data.city), localityName: placeName(data.locality), publishedOn: dateText(data.published_on), advertiser: advertiserOf(data.advertiser) };
+    return { kind: "ok", listing, cityName: placeName(data.city), localityName: placeName(data.locality), localityId: placeId(data.locality), publishedOn: dateText(data.published_on), advertiser: advertiserOf(data.advertiser) };
   } catch {
     return { kind: "error" };
   }
 });
+
+/** The stored maps of these localities. None when they cannot be read: the page then shows no map. */
+export async function fetchAreas(localityIds: (string | null)[]): Promise<Area[]> {
+  const ids = [...new Set(localityIds.filter((id): id is string => id !== null))];
+  if (ids.length === 0) return [];
+  try {
+    const api = await getApi();
+    const { data, response } = await api.GET("/api/v1/public/areas", { params: { query: { locality: ids.slice(0, 50) } } });
+    return response.ok ? readAreas(data) : [];
+  } catch {
+    return [];
+  }
+}
 
 /** The stored estimate (the cookie is forwarded, so a signed-in reader gets a missing one computed). Null when it cannot be read. */
 export async function fetchListingEstimate(id: string): Promise<ListingEstimate | null> {

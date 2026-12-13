@@ -1383,6 +1383,20 @@ const PUBLIC_LOGO_URL = "/api/v1/agencies/66666666-6666-4666-8666-666666666666/l
 const SUNRISE_ID = "66666666-6666-4666-8666-666666666666";
 const HARBOUR_ID = "77777777-7777-4777-8777-777777777777";
 const advertiser = (type, extra = {}) => ({ type, agency_id: null, agency_name: null, logo_url: null, verified: false, ...extra });
+// The stored maps of localities: only Clifton has one here.
+const AREA_MAPS = {
+  "aaaaaaaa-aaaa-4aaa-8aaa-000000000001": {
+    locality_id: "aaaaaaaa-aaaa-4aaa-8aaa-000000000001",
+    name: "Clifton",
+    lat: 24.8138,
+    lon: 67.03,
+    places: [
+      { kind: "mosque", name: "Stub Mosque", metres: 220, lat: 24.815, lon: 67.031 },
+      { kind: "park", name: "Stub Park", metres: 640, lat: 24.81, lon: 67.028 },
+    ],
+  },
+};
+
 const publicCard = (seq, title, extra = {}) => ({
   id: publicId(seq),
   purpose: "sale",
@@ -1677,6 +1691,7 @@ const server = createServer((req, res) => {
     following.searchParams.set("cursor", found.tag);
     return json(200, cursor ? { results: found.rows.slice(1), next: null } : { results: found.rows.slice(0, 1), next: found.rows.length > 1 ? following.href : null });
   }
+    if (url.pathname === "/api/v1/public/areas") return json(200, { items: url.searchParams.getAll("locality").flatMap((id) => AREA_MAPS[id] ?? []) });
   if (url.pathname === "/api/v1/public/filters") {
     if (publicMode === "filters_error") return json(500, envelope("server_error", "Internal detail that must not show."));
     return json(200, { registry_version: 10, sorts: ["newest", "price_asc", "price_desc", "relevance"], preference_prefix: "prefer_", filters: PUBLIC_FILTERS });
