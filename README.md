@@ -30,6 +30,38 @@ The website of EstateAI. Next.js 16 (App Router), strict TypeScript and Tailwind
 the documentation of the product as a whole, is
 [`estate-ai-backend`](https://github.com/riyanj220/estate-ai-backend).
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/riyanj220/estate-ai-backend/main/docs/images/home.jpg" alt="The EstateAI home page">
+</p>
+
+## Screenshots
+
+Click a title to open it.
+
+<details>
+<summary><strong>AI listing assistant: a chat fills in the form</strong></summary>
+<br>
+<img src="https://raw.githubusercontent.com/riyanj220/estate-ai-backend/main/docs/images/assistant.png" alt="The assistant saving a property's details from a message in Roman Urdu">
+</details>
+
+<details>
+<summary><strong>Search in your own words</strong></summary>
+<br>
+<img src="https://raw.githubusercontent.com/riyanj220/estate-ai-backend/main/docs/images/search.png" alt="A sentence turned into filters, and the listing it found">
+</details>
+
+<details>
+<summary><strong>Price estimate and five-year forecast</strong></summary>
+<br>
+<img src="https://raw.githubusercontent.com/riyanj220/estate-ai-backend/main/docs/images/estimate.png" alt="The estimated value, what moves it, and the price forecast">
+</details>
+
+<details>
+<summary><strong>Messaging between buyer and seller</strong></summary>
+<br>
+<img src="https://raw.githubusercontent.com/riyanj220/estate-ai-backend/main/docs/images/messaging.png" alt="A conversation about a house">
+</details>
+
 ## Run it
 
 Needs Node 24 (`.nvmrc`) and a running backend.
