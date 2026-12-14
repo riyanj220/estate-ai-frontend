@@ -23,7 +23,7 @@ test("browse: the header link, cards, the next page and the forwarded cookie @sm
   await expect(page.getByRole("heading", { level: 1, name: "Browse listings" })).toBeVisible();
   const cards = page.getByTestId("browse-card");
   await expect(cards).toHaveCount(2);
-  for (const text of ["PKR 1,500,000.00 (Total)", "Sale · House · House", "10 Marla", "Bedrooms: 4", "Clifton, Karachi", "20 Nov 2026"]) {
+  for (const text of ["PKR 15 lakh (Total)", "Sale · House · House", "10 Marla", "Bedrooms: 4", "Clifton, Karachi", "20 Nov 2026"]) {
     await expect(cards.first()).toContainText(text);
   }
   await expect(cards.first().getByRole("img")).toHaveAttribute("src", `/api/v1/listings/${id(1)}/images/00000000-0000-4000-c000-000000000001/file`);
@@ -65,7 +65,7 @@ test("detail: advertiser, images, facts, seller-declared statements, description
   await expect(possession).toContainText("Seller-declared");
   await expect(possession).toMatchAriaSnapshot(`- definition: /Seller-declared/`);
   await expect(page.getByTestId("listing-facts")).not.toContainText(/verified|EstateAI/i);
-  await expect(page.getByTestId("listing-price")).toHaveText("PKR 1,500,000.00 (Total)");
+  await expect(page.getByTestId("listing-price")).toHaveText("PKR 15 lakh (Total)");
   await expect(page.getByTestId("listing-location-city")).toHaveText("Karachi");
   await expect(page.getByTestId("listing-location-locality")).toHaveText("Clifton");
   await expect(page.getByTestId("listing-location-society")).toHaveText("Palm Society");

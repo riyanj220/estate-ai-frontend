@@ -10,6 +10,7 @@ import { withCsrf } from "@/lib/http/csrf";
 import { readEstimate, readListingEstimate, type ListingEstimate, type Forecast } from "@/lib/listing/estimate";
 import { REJECTED_ERROR, UPLOAD_TIMEOUT_MS, withTimeout } from "@/lib/forms/forms";
 import { formatPrice } from "@/lib/listing/listing-labels";
+import { shortPkr } from "@/lib/listing/money";
 import {
   ABOUT_EQUAL_TEXT,
   ABOUT_ESTIMATES_PATH,
@@ -153,9 +154,9 @@ export function ListingEstimatePanel({ listingId, initial, factors = [] }: { lis
                   <ForecastChart forecast={forecast} />
                   <p className="mt-3 text-[0.875rem] text-muted" data-testid="price-forecast">
                     <strong className="text-text">
-                      PKR {formatPrice(forecast.low)} to PKR {formatPrice(forecast.high)}
+                      PKR {shortPkr(Number(forecast.low))} to PKR {shortPkr(Number(forecast.high))}
                     </strong>{" "}
-                    in {forecast.years} years, most likely about PKR {formatPrice(forecast.base)} (a {forecast.growth}% rise a year).
+                    in {forecast.years} years, most likely about PKR {shortPkr(Number(forecast.base))} (a {forecast.growth}% rise a year).
                   </p>
                   <p className="mt-1 text-[0.8125rem] text-muted">Learnt from sample sales data, not real market records.</p>
                 </>

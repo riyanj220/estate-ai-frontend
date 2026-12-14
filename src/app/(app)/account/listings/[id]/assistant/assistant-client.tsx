@@ -43,6 +43,13 @@ import { ProfileLoadState, useResourceLoad, type ProfileFetch } from "@/lib/acco
 import { DetailCards } from "./detail-cards";
 import { ListingExtras } from "./listing-extras";
 import { NextQuestion } from "./next-question";
+import { pkrWords } from "@/lib/listing/money";
+
+/** The server writes an amount as "60000000 PKR"; it is shown as "PKR 6 crore". */
+const factText = (value: string): string => {
+  const amount = /^(\d+(?:\.\d+)?) PKR$/.exec(value);
+  return amount ? `PKR ${pkrWords(amount[1])}` : value;
+};
 
 const HEADING_ID = "assistant-title";
 
@@ -456,7 +463,7 @@ function Chat({
             <ul className="mb-3 list-none divide-y divide-line p-0 text-[0.9375rem]">
               {summary.map((fact) => (
                 <li key={fact.field} className="chat-text py-2">
-                  {detailLabel(fact.field)}: {fact.value}
+                  {detailLabel(fact.field)}: {factText(fact.value)}
                   {!fact.confirmed && " (not confirmed)"}
                 </li>
               ))}

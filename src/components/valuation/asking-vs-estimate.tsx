@@ -1,4 +1,4 @@
-import { shortPkr } from "@/components/valuation/money";
+import { shortPkr } from "@/lib/listing/money";
 
 /** The asking price and the estimate as two bars on one scale from zero. */
 export function AskingVsEstimate({ asking, estimate }: { asking: number; estimate: number }) {

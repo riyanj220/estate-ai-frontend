@@ -444,7 +444,7 @@ for (const [which, label, note] of [
     await expect(page.getByTestId("delete-draft")).toHaveCount(0);
     await expect(page.getByTestId("publish-section")).toHaveCount(0);
     // The summary and the Preview link remain.
-    await expect(page.getByTestId("draft-price")).toHaveText("PKR 1,500,000.00");
+    await expect(page.getByTestId("draft-price")).toHaveText("PKR 15 lakh");
     await expect(page.getByTestId("draft-preview-link")).toBeVisible();
   });
 }

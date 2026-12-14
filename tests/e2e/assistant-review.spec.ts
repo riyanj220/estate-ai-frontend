@@ -30,7 +30,7 @@ test("@smoke an assistant price blocks publishing until the preview is accepted 
   await page.getByTestId("publish-button").click();
   await expect(page.getByText("Confirm this value before publishing.").first()).toBeVisible();
   await page.getByRole("link", { name: "Review and confirm details" }).click();
-  await expect(price(page)).toContainText("1,500,000.00");
+  await expect(price(page)).toContainText("15 lakh");
   // a preview: no button per value
   await expect(page.getByRole("button", { name: /^Confirm / })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Edit draft" })).toBeVisible();

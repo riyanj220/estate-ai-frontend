@@ -1,6 +1,7 @@
 import type { components } from "@/api/schema";
 import { detailLabel } from "@/lib/listing/listing-details";
 import { choiceLabel, formatArea } from "@/lib/listing/listing-labels";
+import { MONEY_FIELDS, pkrWords } from "@/lib/listing/money";
 
 /** Reading the assistant's answers and the fixed sentences shown for them. AI text is only ever shown as plain text. */
 export type AssistantTurn = components["schemas"]["AssistantTurn"];
@@ -32,6 +33,7 @@ export function appliedText({ field, value }: AssistantApplied): string {
   if (typeof value === "boolean") return `${name}: ${value ? "Yes" : "No"}`;
   const text = String(value ?? "");
   if (FREE_TEXT.includes(field) || field === "marla_basis") return `${name}: ${text}`;
+  if (MONEY_FIELDS.has(field) && /^\d+(\.\d+)?$/.test(text)) return `${name}: PKR ${pkrWords(text)}`;
   if (typeof value === "string" && /^\d+(\.\d+)?$/.test(text)) return `${name}: ${formatArea(text)}`;
   return `${name}: ${typeof value === "string" && /^[a-z_]+$/.test(text) ? choiceLabel(field, text) : text}`;
 }

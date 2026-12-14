@@ -8,6 +8,7 @@ import {
   type ListingView,
 } from "@/lib/listing/listing-labels";
 import type { FieldDef, Registry } from "@/lib/listing/use-registry";
+import { pkrWords } from "@/lib/listing/money";
 
 /**
  * The generic "Details" of a Draft: every registry field that applies to it and that the editor does not build by hand. Adding a
@@ -297,7 +298,7 @@ export function latestDetail(def: FieldDef, value: string): string {
   // Every decimal shows its registry scale ("35.00", "1,200.50") except the area fields, the hand-listed exceptions that keep the trimmed
   // form ("2,400.5"). The payload carries no marker for them, so this list is the rule (documented in docs/backend.md).
   if (def.type === "decimal") return TRIMMED_DECIMALS.includes(def.id) || def.scale === null ? formatArea(value) : formatMoney(value, def.scale);
-  if (def.type === "money") return `${def.currency ?? "PKR"} ${formatMoney(value, def.scale ?? 2)}`;
+  if (def.type === "money") return `${def.currency ?? "PKR"} ${pkrWords(value)}`;
   return value;
 }
 

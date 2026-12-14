@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { formatPrice } from "@/lib/listing/listing-labels";
+import { shortPkr } from "@/lib/listing/money";
 import { ABOUT_ESTIMATES_PATH, ESTIMATE_ABOUT_LINK, ESTIMATE_INFO, ESTIMATE_INFO_LABEL, ESTIMATE_VALUE_LABEL } from "@/lib/listing/listing-messages";
 
 /**
@@ -45,7 +45,7 @@ export function EstimateFigure({ value, testId }: { value: string; testId: strin
     >
       <span className="block text-muted text-[0.875rem]">{ESTIMATE_VALUE_LABEL}</span>
       <span className="flex flex-wrap items-center gap-2 text-[1.25rem]">
-        <strong data-testid={`${testId}-value`}>PKR {formatPrice(value)}</strong>
+        <strong data-testid={`${testId}-value`}>PKR {shortPkr(Number(value))}</strong>
         <button
           ref={button}
           type="button"

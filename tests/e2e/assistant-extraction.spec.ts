@@ -34,7 +34,7 @@ test("@smoke a message fills the draft, says what it saved and asks only for wha
   await setMode(request, "extract");
   await say(page, "Five bedrooms, asking 6 crore");
   await expect(page.getByTestId("chat-applied")).toContainText("Bedrooms: 5");
-  await expect(page.getByTestId("chat-applied")).toContainText("Asking price: 60,000,000");
+  await expect(page.getByTestId("chat-applied")).toContainText("Asking price: PKR 6 crore");
   await expect(page.getByTestId("chat-notice")).toHaveCount(2);
   await expect(page.getByTestId("chat-notice").last()).toContainText("<i>Please check</i>");
   await expect(next(page)).toContainText("Please choose the city in the form.");

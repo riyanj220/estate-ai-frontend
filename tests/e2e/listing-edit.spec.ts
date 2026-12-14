@@ -114,7 +114,7 @@ test("editor: prefilled from the Draft, with the limits, hints and choices of th
   await expect(page.getByTestId("draft-status")).toHaveText("Draft");
   await expect(revision(page)).toHaveText("3");
   await expect(page.getByTestId("draft-registry-version")).toHaveText("1");
-  await expect(page.getByTestId("draft-price")).toHaveText("PKR 1,500,000.00");
+  await expect(page.getByTestId("draft-price")).toHaveText("PKR 15 lakh");
   for (const input of [titleInput(page), descriptionInput(page)]) await expect(input).not.toHaveAttribute("maxlength");
   await expect(page.locator("form")).toHaveAttribute("method", "post");
   await expect(live(page)).toHaveText("");
@@ -131,7 +131,7 @@ test("rent and sale: the rental period only for a rent, and the price basis choi
   await openDraft(page, request, "rent_filled");
   await expect(periodSelect(page)).toHaveValue("month");
   await expect(basisSelect(page)).toHaveValue("rental_period");
-  await expect(page.getByTestId("draft-price")).toHaveText("PKR 85,000.00");
+  await expect(page.getByTestId("draft-price")).toHaveText("PKR 85,000");
   await openDraft(page, request, "titled");
   await expect(periodSelect(page)).toHaveCount(0);
 });
@@ -157,7 +157,7 @@ test("registry without editable fields: the Draft shows what exists and says not
   await startSession(page, request);
   await page.goto(`${LIST}/${id(1)}`);
   await expect(page.getByTestId("draft-nothing-editable")).toBeVisible();
-  await expect(page.getByTestId("draft-price")).toHaveText("PKR 1,500,000.00");
+  await expect(page.getByTestId("draft-price")).toHaveText("PKR 15 lakh");
   await expect(main(page).getByRole("textbox")).toHaveCount(0);
   await expect(saveButton(page)).toHaveCount(0);
 });
@@ -251,7 +251,7 @@ test("price text: sent as typed (trimmed) and shown formatted from the server's 
   await priceInput(page).fill("2500000");
   await saveButton(page).click();
   await expect(live(page)).toHaveText("Saved");
-  await expect(page.getByTestId("draft-price")).toHaveText("PKR 2,500,000.00");
+  await expect(page.getByTestId("draft-price")).toHaveText("PKR 25 lakh");
   await priceInput(page).fill(" 1500000.50 ");
   await saveButton(page).click();
   await expect(revision(page)).toHaveText("5");
@@ -1654,7 +1654,7 @@ test("details: an Apartment's answers include a floor of zero, No, an amount of 
   });
   expect(await storedFields(request)).toMatchObject({ floor_number: 0, building_floors: 12, lift: true, backup_electricity: false, maintenance_charges: "2500.00", building_security: null });
   await expect(detail(page, "Maintenance charges (PKR per month)")).toHaveValue("2500.00");
-  await expect(summaryItem(page, "maintenance_charges")).toHaveText("PKR 2,500.00");
+  await expect(summaryItem(page, "maintenance_charges")).toHaveText("PKR 2,500");
   await expect(summaryItem(page, "floor_number")).toHaveText("0");
   await expect(summaryItem(page, "building_security")).toHaveCount(0);
 });
@@ -2178,7 +2178,7 @@ test("details: money is compared at the registry's scale, leading-zero text is a
   await otherSession(request, id(1), { maintenance_charges: "3000" });
   await charges.fill("2600");
   await saveButton(page).click();
-  await expect(page.getByTestId("conflict-maintenance_charges")).toContainText("Latest saved: PKR 3,000.00");
+  await expect(page.getByTestId("conflict-maintenance_charges")).toContainText("Latest saved: PKR 3,000");
 });
 
 test("details conflict: a detail the owner changed that no longer applies is reset to the latest and the banner says so", async ({ page, request }) => {

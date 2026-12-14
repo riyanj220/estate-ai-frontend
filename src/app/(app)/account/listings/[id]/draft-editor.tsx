@@ -1316,6 +1316,11 @@ export function DraftEditor({
                   onChange={(e) => setValue("asking_price", e.target.value)}
                 />
               </div>
+              {/^\d{6,}(\.\d{1,2})?$/.test(values.asking_price.trim()) && (
+                <p className="hint" data-testid="price-in-words">
+                  PKR {formatPrice(values.asking_price.trim())}
+                </p>
+              )}
               {rowOf(name)}
             </>
           )}

@@ -1,5 +1,6 @@
 import { amenityLabel, isAmenityCode, readAmenityCatalogue, type CatalogueItem } from "../listing/amenities";
 import { label } from "../listing/listing-labels";
+import { pkrWords } from "../listing/money";
 
 /**
  * The public filters (Story 3.5) as the browse page handles them. The URL query is the whole state: the panel is a plain GET form generated
@@ -149,7 +150,7 @@ export function activeChips(query: URLSearchParams, schema: FilterSchema, places
         const name = prefix + param;
         if (filter.match === "range") {
           const value = query.get(name);
-          if (value) chips.push({ key: name, text: `${lead}${boundTitle(index, filter.id)}: ${value}${declared}`, query: without(query, name) });
+          if (value) chips.push({ key: name, text: `${lead}${boundTitle(index, filter.id)}: ${filter.id === "asking_price" ? pkrWords(value) : value}${declared}`, query: without(query, name) });
           return;
         }
         for (const value of valuesOf(query, name)) {

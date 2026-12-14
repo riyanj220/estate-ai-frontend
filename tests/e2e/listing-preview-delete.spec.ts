@@ -64,7 +64,7 @@ test("preview: the banner, the public projection, an empty Estimate and no priva
   await expect(page.getByTestId("preview-banner")).toHaveText(BANNER);
   await expect(page.getByTestId("preview-title-text")).toHaveText("Corner house with garden");
   await expect(page.getByTestId("preview-summary")).toHaveText("Sale · House · House");
-  await expect(page.getByTestId("preview-price")).toHaveText("PKR 1,500,000.00 (Total)");
+  await expect(page.getByTestId("preview-price")).toHaveText("PKR 15 lakh (Total)");
   await expect(page.getByTestId("preview-area")).toContainText("10 Marla, 272.25 sq ft per marla");
   await expect(page.getByTestId("preview-description")).toHaveText("Three bedrooms near the park.\nQuiet street.");
   await expect(page.getByTestId("preview-location-city")).toBeVisible();
@@ -553,7 +553,7 @@ test("published listing: the Draft page and My listings link to its preview, whi
   await expect(page).toHaveURL(new RegExp(`${LIST}/${id(1)}/preview$`));
   await expect(page.getByTestId("preview-banner")).toHaveText(BANNER);
   await expect(page.getByTestId("preview-title-text")).toHaveText("Published house");
-  await expect(page.getByTestId("preview-price")).toHaveText("PKR 2,500,000.00 (Total)");
+  await expect(page.getByTestId("preview-price")).toHaveText("PKR 25 lakh (Total)");
   await expect(page.getByTestId("preview-images").getByRole("img")).toHaveCount(2);
   await expect(page.getByTestId("preview-images").getByRole("img").first()).toHaveAttribute("src", `/api/v1/listings/${id(1)}/images/00000000-0000-4000-a000-000000000001/file`);
 });

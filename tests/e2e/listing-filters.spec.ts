@@ -62,7 +62,7 @@ test("filters combine into a clean address, show as removable and clear again @s
   // The form follows a link navigation.
   await open(page);
   await expect(group(page, "Purpose").getByLabel("Sale")).not.toBeChecked();
-  await chips(page).getByRole("link", { name: "Remove Minimum price (PKR): 1000" }).click();
+  await chips(page).getByRole("link", { name: "Remove Minimum price (PKR): 1,000" }).click();
   await expect(chips(page)).not.toContainText("Minimum price");
   await chips(page).getByRole("link", { name: "Clear all" }).click();
   await expect(cards(page)).toHaveCount(2);

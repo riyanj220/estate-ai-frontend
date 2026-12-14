@@ -325,9 +325,9 @@ test("rent terms: money, integers, booleans, a choice and a date are sent in the
   await expect(detail(page, "Water included")).toHaveValue("");
   await expect(detail(page, "Available from")).toHaveValue("2027-03-01");
   // The summary lists the answered terms: No and 0 are shown, an unanswered term is not.
-  await expect(summaryItem(page, "security_deposit")).toHaveText("PKR 170,000.00");
+  await expect(summaryItem(page, "security_deposit")).toHaveText("PKR 1.7 lakh");
   await expect(summaryItem(page, "availability_date")).toHaveText("2027-03-01");
-  await expect(summaryItem(page, "advance_rent")).toHaveText("PKR 0.00");
+  await expect(summaryItem(page, "advance_rent")).toHaveText("PKR 0");
   await expect(summaryItem(page, "minimum_lease_months")).toHaveText("12");
   await expect(summaryItem(page, "notice_period_days")).toHaveText("0");
   await expect(summaryItem(page, "utility_electricity_included")).toHaveText("Yes");
@@ -354,7 +354,7 @@ test("rent terms: a saved Draft fills the controls, and untouched or equivalent 
   await expect(detail(page, "Price negotiable")).toHaveValue("false");
   await expect(detail(page, "Occupant restrictions")).toHaveValue("families_only");
   await expect(detail(page, "Rental period")).toHaveValue("month");
-  await expect(summaryItem(page, "advance_rent")).toHaveText("PKR 0.00");
+  await expect(summaryItem(page, "advance_rent")).toHaveText("PKR 0");
   await saveButton(page).click();
   await expect(live(page)).toHaveText("No changes to save.");
   await detail(page, "Security deposit (PKR)").fill("170000"); // the same amount
@@ -381,7 +381,7 @@ test("rent terms: clearing an answer sends null and never a zero, and the summar
   expect(await storedFields(request)).toMatchObject({ security_deposit: null, availability_date: null, pets_allowed: null, minimum_lease_months: null, advance_rent: "0.00", notice_period_days: 0 });
   await expect(summaryItem(page, "security_deposit")).toHaveCount(0);
   await expect(summaryItem(page, "pets_allowed")).toHaveCount(0);
-  await expect(summaryItem(page, "advance_rent")).toHaveText("PKR 0.00");
+  await expect(summaryItem(page, "advance_rent")).toHaveText("PKR 0");
 });
 
 test("no rental period is assumed: a rent saved with only a deposit still has none, and the term never offers a default", async ({ page, request }) => {
@@ -715,7 +715,7 @@ test("terms conflict: the latest values are formatted per type (money, a date as
   await expect(conflictBanner(page)).toHaveText(CONFLICT);
   await expect(conflictBanner(page)).toBeFocused();
   await expect(revision(page)).toHaveText("3");
-  await expect(page.getByTestId("conflict-security_deposit")).toContainText("Latest saved: PKR 250,000.00");
+  await expect(page.getByTestId("conflict-security_deposit")).toContainText("Latest saved: PKR 2.5 lakh");
   await expect(page.getByTestId("conflict-availability_date")).toContainText("Latest saved: 2027-04-15");
   await expect(page.getByTestId("conflict-pets_allowed")).toContainText("Latest saved: Yes");
   await expect(page.getByTestId("conflict-occupant_restrictions")).toContainText("Latest saved: Bachelors only");

@@ -22,11 +22,11 @@ async function expectNoViolations(page: Page) {
 
 test("listing estimate: asking price beside the estimate, the forecast range and one info button @smoke", async ({ page }) => {
   await page.goto(LISTING);
-  await expect(page.getByTestId("asking-total")).toHaveText("PKR 1,500,000.00");
-  await expect(page.getByTestId("listing-estimate-value")).toHaveText("PKR 2,000,000.00");
+  await expect(page.getByTestId("asking-total")).toHaveText("PKR 15 lakh");
+  await expect(page.getByTestId("listing-estimate-value")).toHaveText("PKR 20 lakh");
   await expect(page.getByTestId("price-comparison")).toHaveText("The asking price is 25.0% below the estimate.");
   await expect(insight(page).getByRole("heading", { name: "5-Year Price Forecast" })).toBeVisible();
-  await expect(page.getByTestId("price-forecast")).toHaveText("PKR 2,433,000.00 to PKR 3,525,000.00 in 5 years, most likely about PKR 2,939,000.00 (a 9.4% rise a year).");
+  await expect(page.getByTestId("price-forecast")).toHaveText("PKR 24.33 lakh to PKR 35.25 lakh in 5 years, most likely about PKR 29.39 lakh (a 9.4% rise a year).");
   await expect(page.getByTestId("price-trend")).toHaveText("Prices in this area rose about 8.7% a year over the last five years (575 sales).");
   // the chart: past years, today, and five years of forecast; any of them can be read
   await expect(page.getByRole("button", { name: /^2019: PKR/ })).toBeVisible();
@@ -74,7 +74,7 @@ test("listing estimate: the owner recomputes and sees the outcome", async ({ pag
   await openAsOwner(page, "owner");
   await page.getByRole("button", { name: "Recompute estimate" }).click();
   await expect(page.getByTestId("recompute-status")).toHaveText("The estimate was recalculated.");
-  await expect(page.getByTestId("listing-estimate-value")).toHaveText("PKR 2,100,000.00");
+  await expect(page.getByTestId("listing-estimate-value")).toHaveText("PKR 21 lakh");
 });
 
 test("listing estimate: a throttled recompute keeps the figures and says why", async ({ page }) => {
@@ -82,7 +82,7 @@ test("listing estimate: a throttled recompute keeps the figures and says why", a
   await openAsOwner(page, "owner");
   await page.getByRole("button", { name: "Recompute estimate" }).click();
   await expect(page.getByTestId("recompute-status")).toHaveText("Too many attempts. Try again in 2 minutes.");
-  await expect(page.getByTestId("listing-estimate-value")).toHaveText("PKR 2,000,000.00");
+  await expect(page.getByTestId("listing-estimate-value")).toHaveText("PKR 20 lakh");
 });
 
 for (const viewport of [

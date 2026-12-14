@@ -49,14 +49,14 @@ test("estimate: asked only by the button, never changes the asking price, and sh
   expect(await posts(request)).toEqual([]);
 
   await getEstimate(page).click();
-  await expect(page.getByTestId("estimate-value")).toHaveText("PKR 24,500,000.00");
+  await expect(page.getByTestId("estimate-value")).toHaveText("PKR 2.45 crore");
   await expect(page.getByTestId("estimate-status")).toHaveText("The estimate is ready.");
   await expect(price).toHaveValue("1500000.00");
   await expect(info(page)).toHaveCount(1);
   expect(await posts(request)).toEqual([ID]);
 
   await page.getByTestId("draft-preview-link").click();
-  await expect(page.getByTestId("preview-estimate-value")).toHaveText("PKR 24,500,000.00");
+  await expect(page.getByTestId("preview-estimate-value")).toHaveText("PKR 2.45 crore");
   await expect(info(page)).toHaveCount(1);
 });
 

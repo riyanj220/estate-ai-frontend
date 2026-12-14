@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { shortPkr } from "@/components/valuation/money";
+import { shortPkr } from "@/lib/listing/money";
 import type { Forecast } from "@/lib/listing/estimate";
 
 /**

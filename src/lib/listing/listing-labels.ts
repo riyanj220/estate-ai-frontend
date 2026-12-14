@@ -1,4 +1,5 @@
 import { encodeAmenities, readAmenityMap } from "./amenities";
+import { pkrWords } from "./money"; // relative: a spec imports this file directly
 
 /**
  * Human text for Listing values. The registry carries ids only, so every label is derived from the id by one function:
@@ -164,16 +165,9 @@ export function readListing(value: unknown): ListingView | null {
   };
 }
 
-/**
- * "1500000.00" to "1,500,000.00": groups the whole part by hand and keeps the decimals as sent. Pure string work, never
- * `parseFloat` or `Number`, so no rounding can alter a price. Text that is not a plain decimal is returned as it is.
- */
+/** A price as every page shows it, after "PKR": "4.9 crore". Exact: `pkrWords` never rounds. */
 export function formatPrice(value: string | null): string {
-  if (value === null) return NOT_SET;
-  const match = /^(\d+)(\.\d+)?$/.exec(value);
-  if (!match) return value;
-  const whole = match[1].replace(/^0+(?=\d)/, "");
-  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (match[2] ?? "");
+  return value === null ? NOT_SET : pkrWords(value);
 }
 
 /**
