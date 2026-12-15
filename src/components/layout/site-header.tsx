@@ -37,6 +37,8 @@ export function SiteHeader() {
   const [menuAt, setMenuAt] = useState<string | null>(null);
   const menuOpen = menuAt === pathname;
   const scrolledAway = useScrolledAway();
+  // The home page is a front door: the account menu stays behind "Menu" there instead of taking a sidebar's width.
+  const tucked = pathname === "/";
   const current = (href: string) => (pathname === href || pathname.startsWith(`${href}/`) ? ("page" as const) : undefined);
 
   async function onSignOut() {
@@ -84,7 +86,7 @@ export function SiteHeader() {
         {status === "signed_in" && account && (
           <button
             type="button"
-            className="secondary-button ml-auto min-h-10 px-4 text-[0.875rem] min-[1024px]:hidden"
+            className={`secondary-button ml-auto min-h-10 px-4 text-[0.875rem]${tucked ? "" : " min-[1024px]:hidden"}`}
             aria-expanded={menuOpen}
             onClick={() => setMenuAt(menuOpen ? null : pathname)}
           >
@@ -94,7 +96,7 @@ export function SiteHeader() {
             Menu
           </button>
         )}
-        <nav aria-label="Account" className={status === "signed_in" ? `account-nav sidebar${menuOpen ? " sidebar-open" : ""}` : "account-nav"} aria-busy={status === "loading"}>
+        <nav aria-label="Account" className={status === "signed_in" ? `account-nav sidebar${tucked ? " sidebar-tucked" : ""}${menuOpen ? " sidebar-open" : ""}` : "account-nav"} aria-busy={status === "loading"}>
           {status === "loading" && <span className="inline-block h-6 w-40 animate-pulse rounded-full bg-sand" aria-hidden="true" />}
           {status === "signed_out" && (
             <>

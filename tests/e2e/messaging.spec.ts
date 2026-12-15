@@ -146,6 +146,33 @@ test("an administrator has no button", async ({ page, request }) => {
   await expect(page.getByRole("button", { name: "Message seller" })).toHaveCount(0);
 });
 
+test("the owner of a listing manages it instead of messaging or reporting it", async ({ page, request }) => {
+  await startSession(page, request);
+  // The owner-only read answers 200 for the reader's own Listing.
+  await page.route(`**/api/v1/listings/${LISTING}`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+  await page.goto(`/listings/${LISTING}`);
+  await expect(page.getByTestId("own-listing").getByRole("link", { name: "Manage listing" })).toHaveAttribute("href", `/account/listings/${LISTING}`);
+  await expect(page.getByRole("button", { name: "Message seller" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Report listing" })).toHaveCount(0);
+  await expectNoViolations(page, "own listing");
+});
+
+test("signed in, the home page keeps the account menu behind a button", async ({ page, request }) => {
+  await startSession(page, request);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const dashboard = page.getByRole("link", { name: "Dashboard" });
+  await expect(page.getByRole("button", { name: "Menu" })).toBeVisible();
+  await expect(dashboard).toBeHidden();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await expect(dashboard).toBeVisible();
+  await expectNoViolations(page, "home menu open");
+  // Elsewhere it is the sidebar, open, with no button.
+  await page.goto("/listings");
+  await expect(dashboard).toBeVisible();
+  await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
+});
+
 // Story 7.3: live delivery over the stub's fake `/ws`, through the Next.js proxy.
 const liveStats = async (request: APIRequestContext) => (await (await request.get(`${STUB_URL}/__live-stats`)).json()) as { opened: number; open: number; fromClient: number };
 

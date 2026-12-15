@@ -772,19 +772,26 @@
     @apply mt-auto;
   }
   @media (min-width: 1024px) {
-    body:has(.sidebar) {
+    body:has(.sidebar:not(.sidebar-tucked)) {
       @apply pl-64;
     }
-    .site-header .account-nav.sidebar {
+    .site-header .account-nav.sidebar:not(.sidebar-tucked) {
       @apply flex fixed [inset:0_auto_0_0] z-20 w-64 justify-start overflow-y-auto py-5 px-3.5 bg-surface border-r border-r-line;
     }
-    body:has(.sidebar) .main-nav {
+    body:has(.sidebar:not(.sidebar-tucked)) .main-nav {
       @apply ms-0 me-auto;
     }
     /* The footer belongs to the whole site: it takes the full width and the sidebar ends where it begins. It is drawn over the
        sidebar, whose own stacking is that of the header (15). */
-    body:has(.sidebar) .site-footer {
+    body:has(.sidebar:not(.sidebar-tucked)) .site-footer {
       @apply -ml-64 relative z-16;
+    }
+    /* Home: "Menu" opens the same list as a card under the header's right edge. */
+    .site-header-inner:has(.sidebar-tucked) {
+      @apply relative;
+    }
+    .site-header .account-nav.sidebar.sidebar-tucked.sidebar-open {
+      @apply absolute top-full right-4 z-20 mt-0 w-64 max-h-[calc(100vh-6rem)] overflow-y-auto p-3.5 bg-surface border border-line rounded-2xl shadow-lg;
     }
   }
   .sidebar a[href="/dashboard"] {

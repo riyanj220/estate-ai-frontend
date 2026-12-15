@@ -130,7 +130,7 @@ export default async function ListingPage({ params }: Props) {
                 <FavouritesProvider>
                   <SaveButton listingId={listing.id} title={fields.title ?? "Untitled listing"} />
                 </FavouritesProvider>
-                <div className="border-t border-line pt-2.5">
+                <div className="border-t border-line pt-2.5 empty:hidden">
                   <ReportListing listingId={listing.id} />
                 </div>
               </div>

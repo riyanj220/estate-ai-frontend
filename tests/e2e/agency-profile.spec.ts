@@ -843,6 +843,7 @@ test("privacy: SPA navigation never puts the phone or address in the header or p
   await check();
   await header(page).getByRole("link", { name: "EstateAI" }).click();
   await check();
+  await header(page).getByRole("button", { name: "Menu" }).click(); // on the home page the account menu is behind a button
   await header(page).getByRole("link", { name: "Business profile", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Business profile" })).toBeVisible();
   await expect(phone(page)).toHaveValue(PHONE);
