@@ -78,6 +78,7 @@ Open <http://localhost:3000>. To run everything with Docker instead, see the
 | [How the website is built](docs/structure.md) | folders, routes, where a piece of code goes |
 | [Talking to the backend](docs/backend.md) | the API client, sign-in, saving, live updates |
 | [Testing](docs/testing.md) | the Playwright suite and its stub backend |
+| [Deployment](https://github.com/riyanj220/estate-ai-backend/blob/main/docs/guides/deploy.md) | how the public site runs on Heroku and how to update it |
 
 ## Settings
 
